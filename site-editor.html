@@ -6,58 +6,90 @@
 <meta name="robots" content="noindex">
 <title>Website editor</title>
 <!--
-  Le Petique website editor (owners only). Change the public website's words, prices, pictures, colours and links with a live
-  preview, then press Save: the site updates straight away, with nothing to re-upload. It signs in with the same Supabase
-  account as the analytics page (the sign-in is shared), and the database only lets owners save.
+  Le Petique website editor (owners only). The page in the middle is your real website: click anything to change it, drag it,
+  hide it or delete it. Changes are kept as a draft until you press Publish. It signs in with the same Supabase account as the
+  analytics page, and the database only lets owners change the site. Needs site.js, site.css, site-editor.js next to it
+  (and site.sql run once in Supabase for private drafts, history and the newsletter).
 -->
 <style>
-:root{--a:#ff5a7a;--bg:#141014;--panel:#221a22;--ink:#fbf5ef;--mute:#bcaeb7;--line:#3b2f3a;--bad:#ff8a8a;--good:#6fd98f}
+:root{--a:#B8A58F;--bg:#17140f;--panel:#211d17;--panel2:#2a251e;--ink:#f6f1e8;--mute:#b9ad9c;--line:#3c352b;--bad:#ff9d94;--good:#8fd9a3}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-a{color:inherit;text-decoration:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:40px}
-button.go{background:var(--a);border-color:var(--a);color:#fff;font-weight:700}
-button.danger{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
-input[type=text],input[type=email],input[type=password],input[type=url],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-input[type=color]{width:100%;height:40px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 11px;min-height:34px}
+button:hover:not(:disabled){border-color:var(--mute)}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--a);border-color:var(--a);color:#17140f;font-weight:700}
+button.danger{color:var(--bad)}
+button.on,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 textarea{resize:vertical}
-label{display:grid;gap:5px;font-size:13px;color:var(--mute)}label.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
-.login{max-width:420px;margin:12vh auto;padding:0 18px;display:grid;gap:12px}.login h1{margin:0}
+label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.hint{color:var(--mute);font-size:12.5px;margin:0}.warn{color:var(--bad);font-size:12.5px;margin:0}
+.login{max-width:400px;margin:12vh auto;padding:0 18px;display:grid;gap:12px}.login h1{margin:0}
 .err{color:var(--bad);min-height:1.3em}
 #app{height:100%;display:flex;flex-direction:column}
-.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.bar h1{margin:0;font-size:20px;margin-right:auto}
-.tabs{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-bottom:1px solid var(--line)}
-.tab{border-radius:999px;white-space:nowrap;flex:none;position:relative}
-.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tab .dot{position:absolute;top:2px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--a)}
-.body{flex:1;display:flex;min-height:0}
-#form{width:min(460px,46vw);overflow:auto;padding:14px;display:grid;gap:12px;align-content:start}
-#pv{flex:1;border:0;background:#fff;min-width:0}
-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
-section h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hint{color:var(--mute);font-size:13px;margin:0}
-.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
-.tools{display:flex;gap:6px;flex-wrap:wrap}.tools button{min-height:34px;padding:4px 10px;font-size:13px}
-.thumb{display:flex;align-items:center;gap:10px}.thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--bg)}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
-.gal .item{padding:6px;gap:6px}.gal img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
-.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.presets button{display:grid;gap:4px;font-size:13px}
-.presets i{display:flex;height:16px;border-radius:5px;overflow:hidden}.presets b{flex:1}
-.filebtn{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;background:var(--bg);cursor:pointer}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+.bar b.t{font-size:16px;margin-right:6px}
+.bar select{width:auto;max-width:200px}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button:last-child{border-radius:0 8px 8px 0}
+#state{color:var(--mute);font-size:12.5px;margin-left:auto}#state.bad{color:var(--bad)}
+.menu{position:relative}.menu>div{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:4px;min-width:250px;z-index:30;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.menu>div button,.menu>div a{text-align:left;border:0;background:none;text-decoration:none;padding:8px 10px;border-radius:6px;min-height:0;display:block}
+.menu>div button:hover,.menu>div a:hover{background:var(--bg)}
+.main{flex:1;display:flex;min-height:0}
+.side{width:310px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+.insp{width:330px;flex:none;border-left:1px solid var(--line);border-right:0}
+.rail{display:flex;border-bottom:1px solid var(--line)}
+.rail button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 2px;font-size:12.5px;position:relative}
+.rail button[aria-selected=true]{border-bottom-color:var(--a);font-weight:700}
+.rail .dot{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.scroll{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.scroll>*{flex:none}
+h3{margin:6px 0 0;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:var(--panel2)}
+details.grp{border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+details.grp>summary{cursor:pointer;padding:10px 12px;font-weight:700}
+details.grp>div{padding:0 12px 12px;display:grid;gap:9px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}.tools button{min-height:30px;padding:3px 9px;font-size:12.5px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tiles button{min-height:44px;font-size:13px;text-align:center}
+.list{display:grid;gap:4px}
+.li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--panel2)}
+.li.sel{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}.li.child{margin-left:20px}.li.off{opacity:.55}
+.li .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:none;border:0;text-align:left;padding:3px 2px;min-height:0}
+.li .mini{min-height:26px;padding:1px 7px;font-size:12px}
+.grip{cursor:grab;touch-action:none;user-select:none;color:var(--mute);padding:2px 5px}
+.dragging{opacity:.6}.dbefore{box-shadow:0 -3px 0 var(--a)!important}.dafter{box-shadow:0 3px 0 var(--a)!important}
+.thumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.thumb img{width:56px;height:56px;object-fit:contain;border-radius:6px;background:repeating-conic-gradient(#555 0 25%,#777 0 50%) 0 0/12px 12px}
+.filebtn{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;padding:6px 11px;min-height:34px;background:var(--panel2);cursor:pointer;color:var(--ink);font-size:14px}
 .filebtn input{position:absolute;width:1px;height:1px;opacity:0}
-.grip{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;padding:4px 10px;border:1px dashed var(--line);border-radius:8px;font-size:13px;color:var(--mute);display:inline-flex;align-items:center;min-height:34px}
-.item.dragging{position:relative;z-index:6;opacity:.93;box-shadow:0 12px 32px rgba(0,0,0,.55);background:var(--panel);cursor:grabbing}
-.dbefore{box-shadow:0 -4px 0 0 var(--a)}.dafter{box-shadow:0 4px 0 0 var(--a)}
-.gal .dbefore{box-shadow:-5px 0 0 0 var(--a)}.gal .dafter{box-shadow:5px 0 0 0 var(--a)}
-.enq{display:grid;gap:4px}.enq.new{border-color:var(--a)}.enq small{color:var(--mute)}.enq p{margin:4px 0;white-space:pre-wrap}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+.stage{flex:1;min-width:0;position:relative;overflow:hidden;background:#0d0b08;display:flex;justify-content:center}
+.frame{height:100%;position:relative;transform-origin:top center;flex:none}
+#canvas{width:100%;height:100%;border:0;background:#fff}
+.pv .side,.pv .insp,.pv .edonly{display:none!important}
+.pvclose{display:none}.pv .pvclose{display:inline-block}
+.presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.presets button{display:grid;gap:4px;font-size:12px}.presets i{display:flex;height:14px;border-radius:4px;overflow:hidden}.presets i b{flex:1}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(520px,calc(100vw - 24px));max-height:85vh;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.enq{display:grid;gap:3px}.enq.new{border-color:var(--a)}.enq p{margin:3px 0;white-space:pre-wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
-.pvtab{display:none}
-@media(max-width:860px){.body{flex-direction:column}#form{width:100%;flex:1}#pv{flex:1;display:none}.body.showpv #form{display:none}.body.showpv #pv{display:block}.pvtab{display:inline-block}}
+.mob{display:none}
+@media(max-width:1180px){.side{width:260px}.insp{width:280px}}
+@media(max-width:860px){
+  .mob{display:inline-block}
+  .main{position:relative;overflow:hidden}
+  .bar{flex-wrap:nowrap;overflow-x:auto;padding:7px 8px}.bar>*{flex:none}.bar b.t{display:none}#state{margin-left:6px}
+  .bar .menu>div{position:fixed;top:56px;right:8px}
+  .side{position:absolute;top:0;bottom:0;left:0;z-index:20;width:min(340px,100%);transform:translateX(-102%);transition:transform .2s}
+  .insp{left:auto;right:0;transform:translateX(102%)}
+  .side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
+}
 </style>
 </head>
 <body>
@@ -73,259 +105,61 @@ section h3{margin:0;font-size:16px;display:flex;justify-content:space-between;al
   <button class="go" id="lGo">Sign in</button>
   <div class="err" id="lErr" role="alert"></div>
 </div>
+
 <div id="app" hidden>
-  <div class="bar"><h1>Website editor</h1><span class="hint" id="who"></span>
-    <button class="pvtab" id="pvTab">Preview</button><button id="pvReload" title="Fetch the newest version of the website into the preview">↻ Reload preview</button><a id="openSite" href="index.html" target="_blank" rel="noopener"><button>Open site</button></a><a href="analytics.html"><button>Analytics</button></a>
-    <button class="go" id="save" disabled>Save</button></div>
-  <div class="tabs" id="tabs" role="tablist"></div>
-  <div class="body" id="body"><div id="form"></div><iframe id="pv" title="Live preview"></iframe></div>
+  <div class="bar">
+    <b class="t">Website editor</b>
+    <button class="mob edonly" data-drawer="left">☰ Panels</button>
+    <select id="pageSel" aria-label="Page"></select>
+    <span class="seg" role="group" aria-label="Screen size"><button data-device="desktop" aria-pressed="true">Computer</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button></span>
+    <button id="darkPv" aria-pressed="false" title="See the dark mode">☾</button>
+    <button id="undo" class="edonly" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button id="redo" class="edonly" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+    <span id="state" role="status"></span>
+    <button class="mob edonly" data-drawer="right">✎ Settings</button>
+    <button id="preview">Preview</button>
+    <button class="pvclose" id="previewClose">Back to editing</button>
+    <button class="go edonly" id="publish">Publish</button>
+    <span class="menu edonly"><button id="moreBtn" aria-haspopup="true">More ▾</button>
+      <div id="more" hidden>
+        <button data-more="history">Earlier published versions</button>
+        <a id="openSite" href="index.html" target="_blank" rel="noopener">Open the live website</a>
+        <a href="analytics.html">Analytics</a>
+        <button data-more="share">Download share-ready index.html</button>
+        <button data-more="config">Download config.js</button>
+        <button data-more="reset">Start again from the starting design</button>
+        <button data-more="out">Sign out</button>
+        <span class="hint" id="who" style="padding:6px 10px"></span>
+      </div></span>
+  </div>
+  <div class="main" id="main">
+    <div class="side" id="left">
+      <div class="rail" role="tablist"><button data-tab="pages" aria-selected="true">Pages</button><button data-tab="add" aria-selected="false">Add</button><button data-tab="outline" aria-selected="false">Outline</button><button data-tab="design" aria-selected="false">Settings</button><button data-tab="inbox" aria-selected="false">Inbox</button></div>
+      <div class="scroll" id="panel"></div>
+    </div>
+    <div class="stage" id="stage"><div class="frame" id="frameBox"><iframe id="canvas" title="Your website"></iframe></div></div>
+    <div class="side insp" id="right"><div class="scroll" id="insp"></div></div>
+  </div>
 </div>
+<input type="file" id="pick" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script>
-(function(){
-'use strict';
-var $=function(s){return document.querySelector(s)};
-var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
-/* the sample content: the same as in index.html, so a brand-new site starts from it */
-var DEFAULT={
-  brand:{name:'Le Petique Photobooth',logo:''},
-  look:{accent:'#ff5a7a',bg:'#141014',panel:'#221a22',ink:'#fbf5ef',mute:'#bcaeb7',headFont:'Playfair Display',bodyFont:'Outfit',anim:{mode:'fade',speed:'normal',banner:true,zoom:false,hover:true}},
-  hero:{title:'Little moments, beautifully kept',sub:'A photobooth for weddings, parties and brand events. Photo strips, GIFs, boomerangs and video messages, shared to every guest by QR code.',image:'',cta:'Ask for a quote'},
-  about:{title:'About us',text:''},
-  packages:[
-    {id:'p1',name:'Classic strip',price:'',per:'',desc:'Printed photo strips guests take home.',items:['Unlimited sessions','Printed strips','Online gallery for guests'],popular:false},
-    {id:'p2',name:'Full experience',price:'',per:'',desc:'Strips, GIFs, boomerangs and video messages.',items:['Everything in Classic','GIFs and boomerangs','Video message guest book','Custom design'],popular:true}],
-  gallery:[],galleryOpts:{style:'grid',secs:4},reviews:[],faq:[],
-  socials:{instagram:'',tiktok:'',facebook:'',youtube:'',whatsapp:'',email:''},
-  qr:{title:'Scan to follow us',intro:'Point your phone camera at a code to find us.',dark:'#000000',light:'#ffffff',use:{instagram:true,tiktok:true,facebook:true,youtube:true,whatsapp:true,email:true}},
-  contact:{title:'Get in touch',intro:'Tell us about your event and we will get back to you.'},
-  seo:{title:'',description:'',image:''},
-  sections:[{k:'hero',on:true},{k:'about',on:true},{k:'packages',on:true},{k:'gallery',on:true},{k:'reviews',on:true},{k:'faq',on:true},{k:'contact',on:true},{k:'qr',on:true}]
-};
-var SECTION_NAMES={hero:'Top banner',about:'About us',packages:'Packages',gallery:'Gallery',reviews:'Reviews',faq:'Questions',contact:'Contact form',qr:'Socials QR codes'};
-/* a site saved before a section existed gets it added at the end, so nothing the owner set is lost */
-function fixSections(c){var have={};(c.sections||[]).forEach(function(s){have[s.k]=1});c.sections=(c.sections||[]).slice();DEFAULT.sections.forEach(function(s){if(!have[s.k])c.sections.push({k:s.k,on:s.on})});return c}
-var LOOKS={plum:['Plum night','#141014','#221a22','#fbf5ef','#bcaeb7','#ff5a7a'],cream:['Cream','#f7f1e8','#ffffff','#2a2024','#7d6f74','#c8405a'],gold:['Midnight gold','#0f1220','#1b1f33','#f4ede0','#a9a7b5','#d4a64a'],
-  blush:['Blush','#f8e3e1','#fff5f3','#4b2230','#8f6470','#c9566f'],sunny:['Sunny','#ffd23f','#fff3c4','#1a1a1a','#5b5340','#1a1a1a'],mono:['Mono','#0d0d0d','#1c1c1c','#ffffff','#9a9a9a','#ffffff']};
-var HEADS=['Playfair Display','DM Serif Display','Fraunces','Cormorant Garamond','Outfit','Poppins','Montserrat'],BODIES=['Outfit','Inter','Poppins','DM Sans','Nunito'];
-var TABS=[['look','Look'],['hero','Top banner'],['about','About'],['packages','Packages'],['gallery','Gallery'],['reviews','Reviews'],['faq','Questions'],['contact','Contact & socials'],['qr','QR codes'],['sections','Sections'],['seo','Search & sharing'],['enq','Inquiries']];
-
-var CFG={},AUTH=null,D=null,SAVED='',tab='look',enq=null,newEnq=0,pvReady=false;
-try{CFG=JSON.parse(store.get('an.cfg')||'{}')||{}}catch(e){CFG={}}
-/* config.js next to this page (uploaded once by the owner) holds the project address and public key, so nobody has to type them */
-if(!(CFG.url&&CFG.key)&&window.LP_SITE&&/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url||'')&&LP_SITE.key)CFG={url:LP_SITE.url,key:LP_SITE.key};
-function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x)}
-function merge(a,b){var o={},k;for(k in a)o[k]=a[k];if(isObj(b))for(k in b){if(isObj(a[k])&&isObj(b[k]))o[k]=merge(a[k],b[k]);else if(b[k]!==undefined&&b[k]!==null)o[k]=b[k]}return o}
-var clone=function(x){return JSON.parse(JSON.stringify(x))};
-var uid=function(){return Math.random().toString(36).slice(2,9)};
-function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2400)}
-
-/* ---------- sign-in: the same Supabase session as the analytics page (an.auth) ---------- */
-/* is this page right for the database? (schema_info() in analytics.sql; LP_DB is what this page was written for. web\build.ps1 checks it against version.json) */
+/* is this page right for the database the booths use? (schema_info() in analytics.sql; LP_DB is what this page was written for. web\build.ps1 checks it against version.json) */
 var LP_DB=2;
-async function dbNote(){
+async function dbNote(CFG){
   var m='';
   try{var r=await fetch(CFG.url+'/rest/v1/rpc/schema_info',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:'{}'});
     if(r.ok){var j=await r.json();if(+j.db<LP_DB)m='The database is older than this page: run the latest analytics.sql in Supabase (SQL Editor).';else if(+j.db>LP_DB)m='This page is older than the database: upload the newest copy of this file to your website.'}
     else if(r.status===404)m='The database is older than this page: run the latest analytics.sql in Supabase (SQL Editor).'}catch(e){return}
   var el=document.getElementById('dbNote');
   if(!m){if(el)el.remove();return}
-  if(!el){el=document.createElement('div');el.id='dbNote';el.setAttribute('role','alert');el.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#ffcf6b;color:#241a00;font:600 14px/1.4 system-ui,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)';document.body.appendChild(el)}
+  if(!el){el=document.createElement('div');el.id='dbNote';el.setAttribute('role','alert');el.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#ffcf6b;color:#241a00;font:600 14px/1.4 system-ui,sans-serif;padding:12px 16px;border-radius:12px';document.body.appendChild(el)}
   el.textContent='⚠ '+m;
 }
-var AUTHKEY='an.auth';
-function authLoad(){try{var a=JSON.parse(store.get(AUTHKEY)||'null');return a&&a.refresh?a:null}catch(e){return null}}
-function authSave(a){AUTH=a;if(a)store.set(AUTHKEY,JSON.stringify({access:a.access,refresh:a.refresh,exp:a.exp,email:a.email||''}));else store.del(AUTHKEY)}
-function authFrom(j){return{access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(AUTH&&AUTH.email)||''}}
-async function authCall(path,body){
-  var r=await fetch(CFG.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var t=await r.text(),j=null;try{j=t?JSON.parse(t):null}catch(e){}
-  if(!r.ok){var m=(j&&(j.error_description||j.msg||j.message))||'HTTP '+r.status;throw new Error(/invalid login|invalid_grant|invalid credentials/i.test(m)?'login':m)}
-  return j}
-var refreshing=null;
-async function ensureToken(force){
-  if(!AUTH)throw new Error('pin');
-  if(!force&&AUTH.exp-Date.now()>60000)return AUTH.access;
-  if(!refreshing)refreshing=(async function(){try{authSave(authFrom(await authCall('token?grant_type=refresh_token',{refresh_token:AUTH.refresh})))}catch(e){authSave(null);throw new Error('pin')}finally{refreshing=null}})();
-  await refreshing;return AUTH.access}
-async function rpc(fn,body,retried){
-  var tok=await ensureToken();
-  var r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
-  if(!r.ok){
-    if(r.status===401&&!retried){await ensureToken(true);return rpc(fn,body,true)}
-    var t=await r.text().catch(function(){return''});
-    throw new Error(r.status===401?'pin':r.status===403||/not allowed/i.test(t)?'forbidden':/could not find the function|PGRST202/i.test(t)?'sql':(t.slice(0,160)||'HTTP '+r.status))}
-  var t2=await r.text();return t2?JSON.parse(t2):null}
-function niceErr(e){var m=e&&e.message||String(e);
-  return m==='forbidden'?'Only owners can do that.':m==='sql'?'Run the latest analytics.sql in Supabase first (SQL Editor), then try again.':m==='pin'?'Please sign in again.':m==='login'?'That email or password is not right.':m}
-
-/* ---------- start ---------- */
-function showLogin(msg){$('#app').hidden=true;$('#login').hidden=false;$('#cfgBox').hidden=!!(CFG.url&&CFG.key);$('#lErr').textContent=msg||'';var a=authLoad();if(a&&a.email&&!$('#lMail').value)$('#lMail').value=a.email}
-function readCfg(){
-  var u=$('#cUrl').value.trim().replace(/\/+$/,''),k=$('#cKey').value.trim();
-  if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(u)||!k)return false;
-  CFG={url:u,key:k};store.set('an.cfg',JSON.stringify(CFG));return true}
-$('#lGo').addEventListener('click',async function(){
-  var err=$('#lErr');err.textContent='';
-  if(!$('#cfgBox').hidden&&!readCfg()){err.textContent='Enter the project URL and publishable key.';return}
-  try{authSave(authFrom(await authCall('token?grant_type=password',{email:$('#lMail').value.trim(),password:$('#lPass').value})));$('#lPass').value='';await enter()}
-  catch(e){err.textContent=niceErr(e)}});
-$('#lPass').addEventListener('keydown',function(e){if(e.key==='Enter')$('#lGo').click()});
-async function enter(){
-  try{
-    var me=await rpc('staff_me');
-    if(!me||me.role!=='owner'){showLogin('Only owners can edit the website. Ask an owner to change it, or to make you an owner on the analytics page (People tab).');return} /* the shared sign-in is kept: the analytics page still works for a manager */
-    $('#who').textContent=me.email;dbNote();
-    D=fixSections(merge(DEFAULT,await rpc('site_get')));SAVED=JSON.stringify(D);
-    $('#login').hidden=true;$('#app').hidden=false;drawTabs();draw();dirty();
-    rpc('enquiries_list').then(function(l){enq=l;newEnq=l.filter(function(x){return!x.seen}).length;drawTabs()}).catch(function(){})
-  }catch(e){showLogin(niceErr(e))}}
-
-/* ---------- preview and saving ---------- */
-/* the preview is the real site page. A new address each time (?v=) makes the browser fetch the newest copy instead of one it kept (GitHub keeps pages for about 10 minutes). */
-function loadPreview(){pvReady=false;$('#pv').src='index.html?preview&v='+Date.now()}
-loadPreview();
-$('#pvReload').addEventListener('click',function(){loadPreview();toast('Preview reloaded')});
-$('#openSite').addEventListener('click',function(){this.href='index.html?v='+Date.now()});
-function push(){var f=$('#pv');if(pvReady&&f.contentWindow)f.contentWindow.postMessage({lpSite:D},'*')}
-addEventListener('message',function(e){if(e.data&&e.data.lpSiteReady){pvReady=true;push()}});
-function dirty(){var d=JSON.stringify(D)!==SAVED;$('#save').disabled=!d;$('#save').textContent=d?'Save changes':'Saved'}
-function changed(){push();dirty()}
-$('#save').addEventListener('click',async function(){
-  var b=this;b.disabled=true;b.textContent='Saving…';
-  try{await rpc('site_save',{p_data:D});SAVED=JSON.stringify(D);toast('Saved: the website is up to date');}catch(e){toast(niceErr(e))}
-  dirty()});
-addEventListener('beforeunload',function(e){if(D&&JSON.stringify(D)!==SAVED){e.preventDefault();e.returnValue=''}});
-$('#pvTab').addEventListener('click',function(){var b=$('#body');b.classList.toggle('showpv');this.textContent=b.classList.contains('showpv')?'Edit':'Preview'});
-
-/* ---------- pictures: shrunk in the browser, then added to the public "site" bucket ---------- */
-function shrink(file,max){return new Promise(function(res,rej){
-  var url=URL.createObjectURL(file),im=new Image();
-  im.onload=function(){URL.revokeObjectURL(url);var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){b?res(b):rej(new Error('Could not read that picture'))},'image/jpeg',.86)};
-  im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('Could not read that picture'))};im.src=url})}
-async function upload(file){
-  var blob=await shrink(file,1800),name=Date.now().toString(36)+'-'+uid()+'.jpg',tok=await ensureToken();
-  var r=await fetch(CFG.url+'/storage/v1/object/site/'+name,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+tok,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
-  if(!r.ok)throw new Error(r.status===403||r.status===401?'Run the latest analytics.sql in Supabase first (it creates the pictures folder).':'Upload failed ('+r.status+')');
-  return CFG.url+'/storage/v1/object/public/site/'+name}
-
-/* ---------- form building ---------- */
-function getP(p){return p.split('.').reduce(function(o,k){return o==null?undefined:o[k]},D)}
-function setP(p,v){var ks=p.split('.'),l=ks.pop(),o=D;ks.forEach(function(k){o=o[k]});o[l]=v}
-var f={
-  text:function(p,l,ph){return'<label>'+l+'<input type="text" data-p="'+p+'" value="'+esc(getP(p))+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'></label>'},
-  area:function(p,l,rows){return'<label>'+l+'<textarea data-p="'+p+'" rows="'+(rows||3)+'">'+esc(getP(p))+'</textarea></label>'},
-  color:function(p,l){return'<label>'+l+'<input type="color" data-p="'+p+'" value="'+esc(getP(p))+'"></label>'},
-  chk:function(p,l){return'<label class="chk"><input type="checkbox" data-p="'+p+'"'+(getP(p)?' checked':'')+'> '+l+'</label>'},
-  sel:function(p,l,o){return'<label>'+l+'<select data-p="'+p+'">'+o.map(function(x){return'<option'+(String(x)===String(getP(p))?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'},
-  selv:function(p,l,o){return'<label>'+l+'<select data-p="'+p+'">'+o.map(function(x){return'<option value="'+esc(x[0])+'"'+(String(x[0])===String(getP(p))?' selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>'},
-  lines:function(p,l){return'<label>'+l+' <small>(one per line)</small><textarea data-lines="'+p+'" rows="4">'+esc((getP(p)||[]).join('\n'))+'</textarea></label>'},
-  img:function(p,l){var u=getP(p);return'<div class="thumb">'+(u?'<img src="'+esc(u)+'" alt="">':'')+'<label class="filebtn">'+(u?'Change ':'Add ')+l+'<input type="file" accept="image/*" data-up="'+p+'"></label>'+(u?'<button type="button" data-rmimg="'+p+'">Remove</button>':'')+'</div>'},
-  grip:'<span class="grip" title="Drag to reorder" aria-label="Drag to reorder">⠿ Drag</span>',
-  tools:function(arr,i,n){return'<div class="tools">'+f.grip+'<button type="button" data-mv="'+arr+':'+i+':-1"'+(i?'':' disabled')+'>↑ Up</button><button type="button" data-mv="'+arr+':'+i+':1"'+(i<n-1?'':' disabled')+'>↓ Down</button><button type="button" class="danger" data-del="'+arr+':'+i+'">Delete</button></div>'}
-};
-function sec(t,body,extra){return'<section><h3>'+t+(extra||'')+'</h3>'+body+'</section>'}
-var VIEW={
-  look:function(){return sec('Colours',
-      '<div class="presets">'+Object.keys(LOOKS).map(function(k){var l=LOOKS[k];return'<button type="button" data-look="'+k+'"><i><b style="background:'+l[1]+'"></b><b style="background:'+l[2]+'"></b><b style="background:'+l[5]+'"></b></i>'+l[0]+'</button>'}).join('')+'</div>'+
-      '<div class="row2">'+f.color('look.bg','Background')+f.color('look.panel','Cards')+f.color('look.ink','Text')+f.color('look.mute','Soft text')+'</div>'+f.color('look.accent','Buttons and highlights'))+
-    sec('Fonts','<div class="row2">'+f.sel('look.headFont','Headings',HEADS)+f.sel('look.bodyFont','Everyday text',BODIES)+'</div><p class="hint">Free web fonts. (Your licensed fonts, like Slight, are for the booth only: they may not be used on a public website.)</p>')+
-    sec('Animations','<div class="row2">'+f.selv('look.anim.mode','Sections appear',[['none','Not animated'],['fade','Fade in'],['up','Slide up'],['sides','Slide in from the sides']])+f.selv('look.anim.speed','Speed',[['gentle','Gentle'],['normal','Normal'],['quick','Quick']])+'</div>'+
-      f.chk('look.anim.banner','Top banner: words slide in when the page opens')+f.chk('look.anim.zoom','Top banner: picture zooms in slowly')+f.chk('look.anim.hover','Hover effects (cards lift, gallery pictures zoom, buttons glow)')+
-      '<div class="tools"><button type="button" data-replay>▶ Replay in preview</button></div><p class="hint">Visitors whose phone or computer is set to reduce motion see no animations, whatever you choose here.</p>')+
-    sec('Name and logo',f.text('brand.name','Business name')+f.img('brand.logo','logo')+'<p class="hint">The logo also becomes the little icon on the browser tab.</p>')},
-  hero:function(){return sec('Top banner',f.text('hero.title','Big heading')+f.area('hero.sub','Line underneath',3)+f.text('hero.cta','Main button text')+f.img('hero.image','background picture'))},
-  about:function(){return sec('About us',f.text('about.title','Heading')+f.area('about.text','Your story',8)+'<p class="hint">Leave this empty to hide the section.</p>')},
-  packages:function(){var P=D.packages;return sec('Packages',P.map(function(p,i){var k='packages.'+i;
-      return'<div class="item" data-di="packages:'+i+'">'+f.text(k+'.name','Name')+'<div class="row2">'+f.text(k+'.price','Price','e.g. £350 or From £350')+f.text(k+'.per','After the price','e.g. for 3 hours')+'</div>'+f.area(k+'.desc','Short description',2)+f.lines(k+'.items','What is included')+f.chk(k+'.popular','Mark as “Most popular”')+f.tools('packages',i,P.length)+'</div>'}).join('')+
-    '<button type="button" data-add="packages">+ Add a package</button><p class="hint">Leave the price empty if you prefer people to ask for a quote.</p>')},
-  gallery:function(){var G=D.gallery;return sec('Gallery <small class="hint">'+G.length+' pictures</small>',
-      '<div class="row2">'+f.selv('galleryOpts.style','Show as',[['grid','Grid of pictures'],['slide','Slideshow']])+f.selv('galleryOpts.secs','Slideshow: seconds per picture',[3,4,5,6,8,10].map(function(n){return[n,n+' seconds']}))+'</div>'+
-      '<label class="filebtn">+ Add pictures<input type="file" accept="image/*" multiple data-gal></label><p class="hint">Only add pictures you have permission to show (for example your own samples, or guests who agreed). Nothing from the booth is shown automatically. Drag a picture by its handle to change the order.</p>'+
-      '<div class="gal">'+G.map(function(g,i){return'<div class="item" data-di="gallery:'+i+'"><img src="'+esc(g.url)+'" alt="">'+f.text('gallery.'+i+'.alt','Describe it')+f.tools('gallery',i,G.length)+'</div>'}).join('')+'</div>')},
-  reviews:function(){var R=D.reviews;return sec('Reviews',R.map(function(r,i){var k='reviews.'+i;
-      return'<div class="item" data-di="reviews:'+i+'">'+f.area(k+'.text','What they said',3)+'<div class="row2">'+f.text(k+'.name','Who')+f.sel(k+'.stars','Stars',['5','4','3'])+'</div>'+f.tools('reviews',i,R.length)+'</div>'}).join('')+'<button type="button" data-add="reviews">+ Add a review</button><p class="hint">Only add reviews people really gave you.</p>')},
-  faq:function(){var Q=D.faq;return sec('Questions',Q.map(function(q,i){var k='faq.'+i;
-      return'<div class="item" data-di="faq:'+i+'">'+f.text(k+'.q','Question')+f.area(k+'.a','Answer',3)+f.tools('faq',i,Q.length)+'</div>'}).join('')+'<button type="button" data-add="faq">+ Add a question</button>')},
-  contact:function(){return sec('Contact form',f.text('contact.title','Heading')+f.area('contact.intro','Words above the form',2)+'<p class="hint">Messages from the form arrive in the <b>Inquiries</b> tab.</p>')+
-    sec('Your links','<p class="hint">Leave blank to hide. Use a handle (@yourname) or the full web address.</p>'+f.text('socials.instagram','Instagram','@yourname')+f.text('socials.tiktok','TikTok','@yourname')+f.text('socials.facebook','Facebook page','page name or address')+f.text('socials.youtube','YouTube','@channel or address')+f.text('socials.whatsapp','WhatsApp number','with country code, e.g. 447700900000')+f.text('socials.email','Email address'))},
-  qr:function(){var Q=D.qr,names=[['instagram','Instagram'],['tiktok','TikTok'],['facebook','Facebook'],['youtube','YouTube'],['whatsapp','WhatsApp'],['email','Email']],
-      have=names.filter(function(n){return String(D.socials[n[0]]||'').trim()}).length;
-    return sec('Socials QR codes',f.text('qr.title','Heading')+f.area('qr.intro','Words above the codes',2)+
-      '<p class="hint">'+(have?'A code is made for each link you filled in under <b>Contact &amp; socials</b>. Untick the ones you do not want.':'No links yet: fill them in under <b>Contact &amp; socials</b> and the codes appear here and on the site.')+'</p>'+
-      names.map(function(n){return f.chk('qr.use.'+n[0],n[1]+(String(D.socials[n[0]]||'').trim()?'':' <small class="hint">(no link yet)</small>'))}).join(''))+
-    sec('QR colours','<div class="row2">'+f.color('qr.dark','Squares')+f.color('qr.light','Background')+'</div><p class="hint" id="qrWarn">'+qrWarn()+'</p>')},
-  sections:function(){return sec('Sections','<p class="hint">Tick what to show. Drag a section by its handle (or use the arrows) to change the order.</p>'+D.sections.map(function(s,i){
-      return'<div class="item"'+(s.k==='hero'?'':' data-di="sections:'+i+'"')+'><label class="chk"><input type="checkbox" data-secon="'+i+'"'+(s.on!==false?' checked':'')+'> '+esc(SECTION_NAMES[s.k]||s.k)+'</label>'+(s.k==='hero'?'':'<div class="tools">'+f.grip+'<button type="button" data-mv="sections:'+i+':-1"'+(i>1?'':' disabled')+'>↑ Up</button><button type="button" data-mv="sections:'+i+':1"'+(i<D.sections.length-1?'':' disabled')+'>↓ Down</button></div>')+'</div>'}).join(''))},
-  seo:function(){return sec('Search and sharing',f.text('seo.title','Page title','shown on Google and the browser tab')+f.area('seo.description','Description',3)+f.img('seo.image','share picture')+'<p class="hint">The title, description and picture show when someone shares your link or finds you on Google.</p>')},
-  enq:function(){if(!enq)return sec('Inquiries','<p class="hint">Loading…</p>');
-    return sec('Inquiries <small class="hint">'+enq.length+' messages</small>',enq.length?enq.map(function(x,i){
-      return'<div class="item enq'+(x.seen?'':' new')+'"><b>'+esc(x.name)+'</b><small>'+esc(new Date(x.ts).toLocaleString())+(x.date?' · event: '+esc(x.date):'')+'</small><a href="'+(/@/.test(x.contact)?'mailto:':'tel:')+esc(x.contact)+'">'+esc(x.contact)+'</a><p>'+esc(x.message||'')+'</p><div class="tools"><button type="button" data-seen="'+i+'">'+(x.seen?'Mark as new':'Mark as read')+'</button><button type="button" class="danger" data-enqdel="'+i+'">Delete</button></div></div>'}).join(''):'<p class="hint">Nothing yet. When someone fills in the contact form on your website, it appears here.</p>')}
-};
-/* phones need dark squares on a light background (or the other way round): warn when the two colours are too alike */
-function qrWarn(){var lum=function(h){h=String(h).replace('#','');var n=parseInt(h,16)||0,c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]},
-  a=lum(D.qr.dark),b=lum(D.qr.light),r=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-  return r<4?'<b style="color:var(--bad)">These two colours are too alike: phones may not be able to scan the codes.</b>':'Good contrast: phones will scan these easily. Dark squares on a light background works best.'}
-function drawTabs(){$('#tabs').innerHTML=TABS.map(function(t){return'<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+(t[0]==='enq'&&newEnq?'<span class="dot" title="'+newEnq+' new"></span>':'')+'</button>'}).join('')}
-function draw(){var el=$('#form'),keep=el.scrollTop;el.innerHTML=VIEW[tab]();
-  if(tab==='enq'&&!enq)rpc('enquiries_list').then(function(l){enq=l;newEnq=l.filter(function(x){return!x.seen}).length;drawTabs();if(tab==='enq')draw()}).catch(function(e){toast(niceErr(e))});
-  el.scrollTop=keep}
-$('#tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;drawTabs();draw();$('#form').scrollTop=0;$('#body').classList.remove('showpv');$('#pvTab').textContent='Preview'});
-
-/* typing updates the draft and the preview without redrawing the form (so the cursor stays put) */
-$('#form').addEventListener('input',function(e){var el=e.target,p=el.dataset.p;
-  if(p){var v=el.type==='checkbox'?el.checked:el.value;if(/\.(stars|secs)$/.test(p))v=+v;setP(p,v);changed();
-    if(p==='qr.dark'||p==='qr.light'){var w=$('#qrWarn');if(w)w.innerHTML=qrWarn()}}
-  else if(el.dataset.lines){setP(el.dataset.lines,el.value.split('\n').map(function(s){return s.trim()}).filter(Boolean));changed()}
-  else if(el.dataset.secon!=null){D.sections[+el.dataset.secon].on=el.checked;changed()}});
-$('#form').addEventListener('change',async function(e){var el=e.target;
-  if(el.dataset.up&&el.files&&el.files[0]){try{toast('Adding picture…');var u=await upload(el.files[0]);setP(el.dataset.up,u);changed();draw();toast('Picture added')}catch(er){toast(niceErr(er))}el.value=''}
-  else if(el.hasAttribute('data-gal')&&el.files&&el.files.length){try{var n=0;for(var i=0;i<el.files.length;i++){toast('Adding picture '+(i+1)+' of '+el.files.length+'…');D.gallery.push({id:uid(),url:await upload(el.files[i]),alt:''});n++}changed();draw();toast(n+' added')}catch(er){toast(niceErr(er));changed();draw()}el.value=''}});
-$('#form').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
-  if(d.look){var l=LOOKS[d.look];Object.assign(D.look,{bg:l[1],panel:l[2],ink:l[3],mute:l[4],accent:l[5]});changed();return draw()}
-  if(d.rmimg){setP(d.rmimg,'');changed();return draw()}
-  if(b.hasAttribute('data-replay')){var fr=$('#pv');pvReady&&fr.contentWindow&&fr.contentWindow.scrollTo(0,0);return push()} /* the page draws itself again, so the animations play again */
-  if(d.add){var a=d.add;D[a].push(a==='packages'?{id:uid(),name:'New package',price:'',per:'',desc:'',items:[],popular:false}:a==='reviews'?{id:uid(),name:'',text:'',stars:5}:{id:uid(),q:'',a:''});changed();return draw()}
-  if(d.del){var s=d.del.split(':');if(!confirm('Delete this?'))return;D[s[0]].splice(+s[1],1);changed();return draw()}
-  if(d.mv){var m=d.mv.split(':'),arr=D[m[0]],i=+m[1],j=i+ +m[2];if(j<0||j>=arr.length||(m[0]==='sections'&&j<1))return;var t=arr[i];arr[i]=arr[j];arr[j]=t;changed();return draw()}
-  if(d.seen!=null){var x=enq[+d.seen];try{await rpc('enquiry_mark',{p_id:x.id,p_seen:!x.seen});x.seen=!x.seen;newEnq=enq.filter(function(y){return!y.seen}).length;drawTabs();draw()}catch(er){toast(niceErr(er))}return}
-  if(d.enqdel!=null){var y=enq[+d.enqdel];if(!confirm('Delete this message for good?'))return;try{await rpc('enquiry_delete',{p_id:y.id});enq.splice(+d.enqdel,1);newEnq=enq.filter(function(z){return!z.seen}).length;drawTabs();draw()}catch(er){toast(niceErr(er))}}});
-
-/* drag to reorder: the handle on each item (packages, gallery, reviews, questions, sections). Pointer events, so it works with a mouse and with touch. */
-$('#form').addEventListener('pointerdown',function(e){
-  var g=e.target.closest('.grip');if(!g||e.button>0)return;
-  var item=g.closest('[data-di]');if(!item)return;e.preventDefault();
-  var p=item.dataset.di.split(':'),key=p[0],from=+p[1],box=item.parentElement,form=$('#form'),x0=e.clientX,y0=e.clientY,to=from,
-    sibs=[].slice.call(box.querySelectorAll(':scope > [data-di^="'+key+':"]')).filter(function(s){return s!==item}),
-    left=item.getBoundingClientRect().left,vertical=sibs.every(function(s){return Math.abs(s.getBoundingClientRect().left-left)<3});
-  item.classList.add('dragging');try{g.setPointerCapture(e.pointerId)}catch(er){}
-  var clear=function(){sibs.forEach(function(s){s.classList.remove('dbefore','dafter')})},idx=function(s){return+s.dataset.di.split(':')[1]};
-  function move(ev){
-    item.style.transform='translate('+(ev.clientX-x0)+'px,'+(ev.clientY-y0)+'px)';
-    var r=form.getBoundingClientRect();if(ev.clientY<r.top+50)form.scrollTop-=14;else if(ev.clientY>r.bottom-50)form.scrollTop+=14;
-    var target=null;
-    sibs.forEach(function(s){if(target)return;var b=s.getBoundingClientRect(),
-      after=vertical?ev.clientY>b.top+b.height/2:(ev.clientY>b.bottom||(ev.clientY>=b.top&&ev.clientX>b.left+b.width/2));if(!after)target=s});
-    clear();if(!sibs.length)return;
-    if(target){target.classList.add('dbefore');to=idx(target)}else{sibs[sibs.length-1].classList.add('dafter');to=idx(sibs[sibs.length-1])+1}}
-  function up(){
-    removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
-    clear();item.classList.remove('dragging');item.style.transform='';
-    var pos=to-(to>from?1:0); /* where it lands once it has been taken out of its old place */
-    if(sibs.length&&pos!==from){var arr=D[key],t=arr.splice(from,1)[0];arr.splice(pos,0,t);changed()}
-    draw()}
-  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
-
-/* a ready-made config.js for the public site (project address and public key only) */
-var dl=document.createElement('button');dl.textContent='Download config.js';dl.title='The website needs this file next to index.html, once';dl.addEventListener('click',function(){
-  var t='window.LP_SITE = '+JSON.stringify({url:CFG.url,key:CFG.key})+';\n',a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));a.download='config.js';document.body.appendChild(a);a.click();a.remove()});
-$('.bar').insertBefore(dl,$('#save'));
-
-(async function(){AUTH=authLoad();if(CFG.url&&CFG.key&&AUTH)await enter();else showLogin()})();
-})();
 </script>
+<script src="site-editor.js"></script>
 </body>
 </html>
