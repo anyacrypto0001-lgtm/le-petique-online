@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.4.0',db:2,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.5.0',db:2,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -499,6 +499,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <div class="btnrow"><button class="go small" id="openEditor">Edit print templates</button><button class="go small" id="openDesigner">Edit booth screens</button></div>
         <p class="hint">Booth screen editor: start screen, mode picker, camera, results and sharing, colours and fonts.</p>
         <label>Booth screen accent colour<input data-k="accent" type="color"></label>
+        <label class="chk"><input data-k="siteColors" type="checkbox"> Use my website's colours</label>
+        <p class="hint">Settings take the colours and fonts from your website (set them in the Website editor, then Publish). Guest screens do too, until you choose colours for this event: then the event keeps its own.</p>
       </fieldset>
       <fieldset><legend>Your fonts</legend>
         <p class="hint">Upload your own fonts (.ttf, .otf, .woff, .woff2). They then appear in every font menu: print templates, booth screens and the countdown. Only use fonts you have the right to use.</p>
@@ -2658,6 +2660,93 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 </script>
 <script>
 {
+/* One theme everywhere: the colours and fonts chosen in the Website editor, for the other pages.
+   The guest page, analytics and website editor load this file with data-page="…"; the booth page has it built in
+   (web/page.html) and uses LPTheme.parse. Without a project, internet or a website theme, every page keeps its own look.
+   Upload this file next to config.js. */
+(function(){
+  /* the website's own starting colours: keep in step with PALETTE and DARK in site.js */
+  var PALETTE={bg:'#F8F4EC',band:'#E8DED0',line:'#D8CFC0',accent:'#B8A58F',soft:'#6B6258',ink:'#000000'};
+  var DARK={bg:'#14120F',band:'#201C18',line:'#3A342D',accent:'#B8A58F',soft:'#BDB3A6',ink:'#F8F4EC'};
+  function obj(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
+  function hex(v,d){return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v||'')?v:d}
+  function rgb(h){h=h.slice(1);if(h.length===3)h=h.replace(/./g,'$&$&');var n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]}
+  function lum(h){var c=rgb(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+  function contrast(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+  function on(bg){return contrast(bg,'#000000')>=contrast(bg,'#ffffff')?'#000000':'#ffffff'}
+  function mix(a,b,t){var x=rgb(a),y=rgb(b);return'#'+x.map(function(v,i){return('0'+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2)}).join('')}
+  function font(f){return /^[A-Za-z0-9 ]{2,40}$/.test(f||'')?f:'Playfair Display'}
+  function colours(given,base){
+    var c={},k;for(k in base)c[k]=hex(obj(given)[k],base[k]);
+    /* a choice that would be hard to read is swapped for one that isn't */
+    if(contrast(c.ink,c.bg)<4.5)c.ink=on(c.bg);
+    if(contrast(c.soft,c.bg)<3)c.soft=c.ink;
+    c.onaccent=on(c.accent);return c;
+  }
+  /* the website row (site_get) → a theme, or null when there is no website theme to follow */
+  function parse(row){
+    var v=obj(obj(row).v2);if(!v.theme&&!v.dark)return null;
+    var T=obj(v.theme),D=obj(v.dark);
+    return{light:colours(T.colors,PALETTE),dark:colours(D.colors,DARK),head:font(T.headFont),body:font(T.bodyFont),darkOn:D.on!==false,darkDef:D.def==='dark'||D.def==='device'?D.def:'light'};
+  }
+  /* just what parse() reads, to keep a copy of: no words, links or keys */
+  function slim(row){var v=obj(obj(row).v2),T=obj(v.theme),D=obj(v.dark);
+    return v.theme||v.dark?{v2:{theme:{colors:T.colors,headFont:T.headFont,bodyFont:T.bodyFont},dark:{on:D.on,def:D.def,colors:D.colors}}}:{}}
+  function fetchRow(url,key){
+    var h={apikey:key,'Content-Type':'application/json'};if(/^eyJ/.test(key))h.Authorization='Bearer '+key;
+    return fetch(String(url).replace(/\/+$/,'')+'/rest/v1/rpc/site_get',{method:'POST',headers:h,body:'{}'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+  }
+  /* light or dark, chosen the same way as on the website */
+  function mode(t){
+    if(!t.darkOn)return'light';var m='';try{m=localStorage.getItem('lp.mode')||''}catch(e){}
+    if(m==='light'||m==='dark')return m;
+    return t.darkDef==='dark'||(t.darkDef==='device'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  function fam(f){return"'"+f+"',Georgia,serif"}
+  function vars(list){return Object.keys(list).map(function(k){return'--'+k+':'+list[k]}).join(';')}
+
+  /* each page's own colour names. Status and chart colours are left alone. */
+  var PAGES={
+    guest:function(t){var m=mode(t),c=t[m];
+      return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,card:c.band,ink:c.ink,mute:c.soft,line:c.line,hf:fam(t.head),bf:fam(t.body)})+'}'},
+    analytics:function(t){
+      function set(c,dark){var s=dark?c.band:mix(c.bg,'#ffffff',.55),m=contrast(c.soft,s)<3?c.ink:c.soft;
+        return vars({bg:c.bg,surface:s,line:c.line,grid:mix(c.line,s,.5),text:c.ink,text2:m,muted:m,accent:c.accent,'on-accent':c.onaccent})}
+      return':root{'+set(t.light,false)+'}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){'+set(t.dark,true)+'}}:root[data-theme="dark"]{'+set(t.dark,true)+'}'+
+        'body{font-family:'+fam(t.body)+'}.bar h1 span,.bar h1 span[style]{color:var(--text2)!important}'},
+    siteeditor:function(t){var m=mode(t),c=t[m],dark=m==='dark',panel=mix(c.bg,c.band,.5),soft=contrast(c.soft,c.band)<3?c.ink:c.soft;
+      return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,panel:panel,panel2:dark?c.band:mix(c.bg,'#ffffff',.6),ink:c.ink,mute:soft,line:c.line,bad:dark?'#ff9d94':'#a3261f',good:dark?'#8fd9a3':'#1e6b35'})+'}'+
+        'button.go{color:var(--on-a)}'}
+  };
+  function paint(page,t){
+    if(!t||!PAGES[page])return false;
+    var st=document.getElementById('lp-sitetheme');if(!st){st=document.createElement('style');st.id='lp-sitetheme';document.head.appendChild(st)}
+    st.textContent=PAGES[page](t);
+    var href='https://fonts.googleapis.com/css2?'+[t.head,t.body].filter(function(f,i,a){return a.indexOf(f)===i}).map(function(f){return'family='+f.replace(/ /g,'+')}).join('&')+'&display=swap';
+    var l=document.getElementById('lp-sitefont');if(!l){l=document.createElement('link');l.id='lp-sitefont';l.rel='stylesheet';document.head.appendChild(l)}
+    if(l.getAttribute('href')!==href)l.href=href;
+    var meta=document.querySelector('meta[name=theme-color]');if(meta&&page==='guest')meta.content=t[mode(t)].bg;
+    return true;
+  }
+  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function apply(page){
+    /* the last copy first (or the website's own, saved on this phone), so the page doesn't change colour while you look */
+    var kept=read('lp.theme');paint(page,parse(kept||read('lp.site')));
+    var cfg=window.LP_SITE||read('an.cfg')||{},get=null;
+    if(/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(cfg.url||'')&&cfg.key)get=fetchRow(cfg.url,cfg.key);
+    else if(page==='analytics'&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) /* the booth laptop's own analytics: the booth keeps a copy */
+      get=fetch('/api/sitetheme').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+    if(!get)return;
+    get.then(function(row){
+      var s=slim(row),t=parse(s);
+      try{localStorage.setItem('lp.theme',JSON.stringify(s))}catch(e){}
+      if(!paint(page,t)){var st=document.getElementById('lp-sitetheme');if(st)st.remove()}
+    }).catch(function(){});
+  }
+  window.LPTheme={parse:parse,slim:slim,fetchRow:fetchRow,mode:mode,contrast:contrast,on:on};
+  var me=document.currentScript,page=me&&me.getAttribute('data-page');
+  if(page){apply(page);var was=page;addEventListener('storage',function(e){if(e.key==='lp.mode')paint(was,parse(read('lp.theme')))})}
+})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cam=$('#cam'),bgcam=$('#bgcam');
@@ -2665,7 +2754,7 @@ const cam=$('#cam'),bgcam=$('#bgcam');
 const LP_WEB=!!window.LP_WEB,LS_KEY=LP_WEB?'petique.web.settings':'petique.settings',DB_NAME=LP_WEB?'petique-web':'petique';
 
 /* ---------- settings ---------- */
-const DEF={eventName:'Le Petique',eventSub:'Smile, darling',showDate:true,frameBg:'#fbf5ef',frameInk:'#1d1620',accent:'#ff5a7a',font:'Fraunces',
+const DEF={siteColors:true,eventName:'Le Petique',eventSub:'Smile, darling',showDate:true,frameBg:'#fbf5ef',frameInk:'#1d1620',accent:'#ff5a7a',font:'Fraunces',
   countdown:3,stripShots:4,gifFrames:4,boomSec:1.6,mirror:true,mirrorOut:false,sound:true,cameraId:'',filter:'none',customFonts:[],customFilters:[],
   modes:{strip:true,gif:true,boom:true,scribble:false,video:false},
   videoSec:15,videoMic:'',videoEarly:true,videoReady:'Get ready to say something!',videoText:'Recording',
@@ -2931,10 +3020,11 @@ function screenBg(el,bg,assetKey){
 }
 function applyTheme(){
   clearMvStyles();
-  const U=S.ui,T=U.theme,r=document.documentElement.style,st=U.start;
+  const U=S.ui,L=look(),T=L.T,accent=L.accent,r=document.documentElement.style,st=U.start;
+  staffTheme();
   const tv=(k,v)=>v?r.setProperty(k,v):r.removeProperty(k),hf=T.headFont==='body'?null:T.headFont?FONTS[T.headFont]:(FONTS.Slight&&FONTS.Slight.custom?FONTS.Slight:null),bf=FONTS[T.btnFont]; /* headings: the font chosen, else an uploaded Slight, 'body' = same as everyday text */
   tv('--headfont',hf&&hf.fam);tv('--btnfont',bf&&bf.fam);tv('--headink',T.headInk);tv('--btn2bg',T.btn2Bg);tv('--btn2ink',T.btn2Ink);
-  r.setProperty('--accent',S.accent);r.setProperty('--bg',T.bg);r.setProperty('--panel',T.panel);r.setProperty('--ink',T.ink);r.setProperty('--mute',T.mute);
+  r.setProperty('--accent',accent);r.setProperty('--bg',T.bg);r.setProperty('--panel',T.panel);r.setProperty('--ink',T.ink);r.setProperty('--mute',T.mute);
   r.setProperty('--line',`color-mix(in srgb, ${T.ink} 17%, ${T.bg})`);r.setProperty('--r',(+T.radius||0)+'px');r.setProperty('--uifont',(FONTS[T.font]||FONTS.Outfit).fam);
   r.setProperty('--accentink',T.accentInk||'#ffffff');r.setProperty('--qr',(+U.share.qrSize||210)+'px');r.setProperty('--flash',U.capture.flashColor||'#fff');
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=T.bg;
@@ -2942,8 +3032,11 @@ function applyTheme(){
   const a=$('#s-attract'),cam=st.bg.type==='camera';a.dataset.align=st.align||'center';
   screenBg(a,st.bg,'ui_bg_start');bgcam.hidden=!cam;$('.veil').hidden=!cam;
   if(cam){bgcam.style.filter=`blur(${+st.bg.blur||0}px) saturate(1.15)`;$('.veil').style.opacity=Math.min(1,(+st.bg.dim||0)/.6)}
-  a.style.setProperty('--tsize',+st.titleSize||11);a.style.setProperty('--tcolor',st.titleColor);a.style.setProperty('--sub',st.subColor);
-  a.style.setProperty('--btn',st.btnColor||S.accent);a.style.setProperty('--btnink',st.btnInk||T.accentInk||'#fff');a.style.setProperty('--logo',(+st.logoSize||160)+'px');
+  /* the website's colours may be light: over the live camera the start screen keeps light words, elsewhere untouched title colours follow */
+  const own=(v,d)=>L.site&&!cam&&sameCol(v,d)?T.ink:v;
+  if(L.site&&cam)a.style.setProperty('--ink',DEF_UI.theme.ink);else a.style.removeProperty('--ink');
+  a.style.setProperty('--tsize',+st.titleSize||11);a.style.setProperty('--tcolor',own(st.titleColor,DEF_UI.start.titleColor));a.style.setProperty('--sub',own(st.subColor,DEF_UI.start.subColor));
+  a.style.setProperty('--btn',st.btnColor||accent);a.style.setProperty('--btnink',st.btnInk||T.accentInk||'#fff');a.style.setProperty('--logo',(+st.logoSize||160)+'px');
   const te=(getTpl('strip').els||[]).find(e=>e.type==='text'&&/\{event\}/i.test(e.text)),h=$('#aName');
   h.textContent=fillTokens(st.title)||'';h.hidden=!h.textContent;setFontStyle(h,st.titleFont||(FONTS.Slight&&FONTS.Slight.custom?'Slight':'')||(te&&te.font)||S.font); /* no font chosen: an uploaded font called Slight is the title font, else the print title's font */
   $('#aSub').textContent=fillTokens(st.sub);$('#aSub').hidden=!$('#aSub').textContent;
@@ -2953,7 +3046,7 @@ function applyTheme(){
   b.hidden=st.btnStyle==='none'||!st.button;$('#gear').style.opacity=Math.max(.05,+st.gear||.35);
   /* mode picker */
   const pk=U.pick;$('#pickTitle').textContent=pk.title;$('#pickBack').textContent=pk.back||'← Back';$('#designBack').textContent=pk.back||'← Back';
-  [$('#s-pick'),$('#s-design')].forEach(ps=>{screenBg(ps,pk.bg,'ui_bg_pick');ps.style.setProperty('--card',pk.cardBg||T.panel);ps.style.setProperty('--cardink',pk.cardInk||T.ink);ps.style.setProperty('--icon',pk.iconColor||S.accent)});
+  [$('#s-pick'),$('#s-design')].forEach(ps=>{screenBg(ps,pk.bg,'ui_bg_pick');ps.style.setProperty('--card',pk.cardBg||T.panel);ps.style.setProperty('--cardink',pk.cardInk||T.ink);ps.style.setProperty('--icon',pk.iconColor||accent)});
   $('#modes').style.gridTemplateColumns=pk.cols&&pk.cols!=='auto'?`repeat(${+pk.cols},minmax(0,1fr))`:'';
   /* camera + results */
   screenBg($('#s-ready'),U.capture.bg,'ui_bg_capture');screenBg($('#s-review'),U.share.bg,'ui_bg_share');
@@ -2982,6 +3075,55 @@ async function cacheFonts(){
   }catch(e){}
 }
 
+/* ---------- the website's theme on the booth (parsing is LPTheme, from guest-viewer/theme.js) ----------
+   Settings and the other staff panels always take the website's colours. Guest screens take them only while the event's
+   own colours are untouched. It is all worked out while drawing: nothing is written into settings or saved events, so
+   switching it off, or choosing a colour for an event, brings that event's own look straight back. */
+const SITE_KEY='lp.booththeme';
+let SITE=null,siteRow=null,siteWait=0;
+try{siteRow=JSON.parse(localStorage.getItem(SITE_KEY)||'null');SITE=LPTheme.parse(siteRow)}catch(e){}
+const siteOn=()=>!!SITE&&S.siteColors!==false;
+const sameCol=(a,b)=>String(a||'').toLowerCase()===String(b||'').toLowerCase();
+function siteFollows(){return siteOn()&&sameCol(S.accent,DEF.accent)&&['bg','panel','ink','mute','accentInk'].every(k=>sameCol(S.ui.theme[k],DEF_UI.theme[k]))}
+/* the colours and fonts the guest screens are drawn with */
+function look(){
+  if(!siteFollows())return{accent:S.accent,T:S.ui.theme,site:false};
+  const c=SITE[LPTheme.mode(SITE)],T=Object.assign({},S.ui.theme,{bg:c.bg,panel:c.band,ink:c.ink,mute:c.soft,accentInk:c.onaccent});
+  if(T.font===DEF_UI.theme.font&&FONTS[SITE.body])T.font=SITE.body;
+  if(!T.headFont&&FONTS[SITE.head]&&!(FONTS.Slight&&FONTS.Slight.custom))T.headFont=SITE.head; /* an uploaded Slight still heads */
+  return{accent:c.accent,T,site:true};
+}
+function staffTheme(){
+  let st=document.getElementById('lp-stafftheme');
+  if(!siteOn()){if(st)st.remove();return}
+  if(!st){st=document.createElement('style');st.id='lp-stafftheme';document.head.appendChild(st)}
+  const m=LPTheme.mode(SITE),c=SITE[m],f=FONTS[SITE.body];
+  const css=`.sheet,.ed,.dz,.pinbox,.camerr{color-scheme:${m};--accent:${c.accent};--accentink:${c.onaccent};--bg:${c.bg};--panel:${c.band};--line:${c.line};--ink:${c.ink};--mute:${c.soft}${f?`;font-family:${f.fam}`:''}}`;
+  if(st.textContent!==css)st.textContent=css;
+}
+/* a new theme is drawn between guests, never in the middle of a session */
+function sitePaint(){
+  clearTimeout(siteWait);
+  if(!designIdle()&&!adminOpen){siteWait=setTimeout(sitePaint,5000);return}
+  applyTheme();renderModes();syncBrand();
+}
+/* the booth's own project, or (online editor) the one in config.js */
+function siteProject(){
+  let url=String(S.cloudUrl||'').trim().replace(/\/+$/,'').replace(/\/(rest|storage)\/v1.*$/,''),key=String(S.cloudKey||'').trim();
+  if(/^[a-z0-9]{12,40}$/i.test(url))url=`https://${url}.supabase.co`;
+  if(!url||!key){const c=window.LP_SITE||{};url=String(c.url||'');key=String(c.key||'')}
+  return /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(url)&&key?{url,key}:null;
+}
+/* the laptop's analytics page has no config.js: it asks the booth for this copy (colours and fonts only) */
+function siteShare(){if(SERVER&&siteRow)fetch('/api/sitetheme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(siteRow)}).catch(()=>{})}
+async function siteFetch(){
+  const p=siteProject();if(!p||!navigator.onLine)return;
+  try{const row=LPTheme.slim(await LPTheme.fetchRow(p.url,p.key)),changed=JSON.stringify(row)!==JSON.stringify(siteRow);
+    siteRow=row;SITE=LPTheme.parse(row);try{localStorage.setItem(SITE_KEY,JSON.stringify(row))}catch(e){}
+    siteShare();if(changed)sitePaint();
+  }catch(e){} /* no internet or no website yet: keep the last copy */
+}
+function startSiteTheme(){siteFetch();setTimeout(siteShare,6000);setInterval(siteFetch,30*60*1000);addEventListener('online',siteFetch)}
 /* ---------- camera ---------- */
 let stream=null;
 /* The camera runs only while it is needed: from the moment a guest starts until the camera screen is done,
@@ -4241,7 +4383,7 @@ function viewerUrl(c,path,ext,extras,kind){
   if(kind)P.set('k',kind); /* the booth mode (boom, gif), so the guest page can say "Boomerang" */
   if(extras.length)P.set('x',extras.join('.'));
   const t=String(fillTokens?fillTokens(S.eventName||''):S.eventName||'').trim().slice(0,40);if(t)P.set('t',t);
-  if(/^#[0-9a-f]{3,8}$/i.test(S.accent||''))P.set('a',S.accent.slice(1));
+  if(!look().site&&/^#[0-9a-f]{3,8}$/i.test(S.accent||''))P.set('a',S.accent.slice(1)); /* no colour in the link: the guest page uses the website's */
   return viewerBase()+'#'+P.toString();
 }
 function deliveryFor(sid,ext,extras,kind){
@@ -4336,7 +4478,7 @@ const wifiEsc=s=>String(s).replace(/([\\;,:"])/g,'\\$1');
 const wifiString=()=>S.wifiSec==='nopass'?`WIFI:T:nopass;S:${wifiEsc(S.wifiName)};;`:`WIFI:T:WPA;S:${wifiEsc(S.wifiName)};P:${wifiEsc(S.wifiPass)};;`;
 let brandT;
 function syncBrand(){if(!SERVER)return;clearTimeout(brandT);brandT=setTimeout(()=>{fetch('/api/brand',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({eventName:S.eventName,eventSub:S.eventSub,accent:S.accent})}).catch(()=>{})},400)}
+  body:JSON.stringify({eventName:S.eventName,eventSub:S.eventSub,accent:look().accent})}).catch(()=>{})},400)}
 async function upload(it){
   if(!SERVER)return null;
   try{let id=null;
@@ -5333,7 +5475,7 @@ function renderDeco(){
       if(d.type==='text'||d.type==='clock'){const f=FONTS[d.font]||FONTS.Outfit;
         return `<div data-deco="${d.id}" class="${sel}" style="${st};font-size:calc(${+d.size||4} * 1cqw);color:${esc(d.color||'#fff')};font-family:${esc(f.fam)};font-style:${f.style};font-weight:${f.weight}">${esc((d.type==='clock'?clockText(d.fmt):fillTokens(d.text))||' ')}</div>`}
       if(d.type==='mode'){const M=MODES[d.mode],off=!M||!S.modes[d.mode];if(off&&!designing)return '';
-        return `<button type="button" data-deco="${d.id}" data-go="${esc(d.mode)}" class="decobtn${sel}" style="${st};font-size:calc(${+d.size||3} * 1cqw);background:${esc(d.bg||S.accent)};color:${esc(d.color||S.ui.theme.accentInk||'#fff')};border-radius:${d.r==null?999:+d.r}px${off?';outline:2px dashed currentColor;filter:grayscale(1)':''}">${esc(d.label||(M?modeName(d.mode):'Mode'))}</button>`}
+        return `<button type="button" data-deco="${d.id}" data-go="${esc(d.mode)}" class="decobtn${sel}" style="${st};font-size:calc(${+d.size||3} * 1cqw);background:${esc(d.bg||look().accent)};color:${esc(d.color||look().T.accentInk||'#fff')};border-radius:${d.r==null?999:+d.r}px${off?';outline:2px dashed currentColor;filter:grayscale(1)':''}">${esc(d.label||(M?modeName(d.mode):'Mode'))}</button>`}
       if(d.type==='qr'){const w=`width:calc(${+d.w||14} * 1cqw)`;
         if(!d.url)return `<div data-deco="${d.id}" class="${sel}" style="${st};${w};aspect-ratio:1;border:2px dashed currentColor;color:var(--mute);display:grid;place-items:center;font-size:14px;white-space:normal">QR: add a link</div>`;
         let q='';try{q=QR.svg(appLink(d.url)).replace('fill="#fff"',`fill="${esc(d.light||'#ffffff')}"`).replace('fill="#000"',`fill="${esc(d.dark||'#000000')}"`)}catch(e){q='<span>Link too long</span>'}
@@ -5946,6 +6088,7 @@ setInterval(()=>{const ra=+S.ui.share.returnAfter||0,lim=screen==='review'&&revi
 setInterval(()=>{if(screen==='attract'&&S.showDate)$('#aDate').textContent=dateStr()},60000);
 
 applyTheme();loadAssets().then(applyTheme);loadCachedFonts().then(()=>document.fonts.ready).then(applyTheme);loadCustomFonts().then(()=>document.fonts.ready).then(applyTheme);loadCustomLuts().then(()=>setFilter(filter));ensureEvents();trackEventUse();fontsReady();
+startSiteTheme();
 if(!LP_WEB){syncCamera();setInterval(syncCamera,3000);detectServer().then(()=>{ensurePrinters();loadUpdates()});setTimeout(dbCheck,2000);setTimeout(cacheFonts,6000);setTimeout(()=>syncCloud(false),4000)}
 /* ---------- the online editor (editor.html = this page with LP_WEB set) ----------
    Sign in with the Supabase details and PIN, pick an event, edit its print templates and booth screens with the same
