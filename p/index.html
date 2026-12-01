@@ -33,6 +33,14 @@ button.btn{width:100%;border:0;font:inherit;font-weight:700;font-size:17px;curso
 .note{color:var(--mute);font-size:14px;margin:8px 0 0;min-height:1em}
 small{display:block;color:var(--mute);line-height:1.45}
 .err{background:var(--card);border-radius:14px;padding:22px 16px}
+.inapp{margin:0 0 22px;padding:14px 16px;line-height:1.45}
+.apps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 24px}
+.apps a{padding:11px 16px;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.stick{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid rgba(255,255,255,.14);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.stick>*{max-width:528px;margin-left:auto;margin-right:auto}
+.stick .btn{margin-top:0}
+.stick .note{margin-top:6px}
+.stuck main{padding-bottom:150px}
 </style>
 </head>
 <body>
@@ -63,6 +71,12 @@ small{display:block;color:var(--mute);line-height:1.45}
   var ua=navigator.userAgent||'';
   var IOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   var ANDROID=/Android/i.test(ua);
+  /* the browser built into Instagram, Facebook, Messenger or TikTok often can't save files */
+  var INAPP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|musical_ly|BytedanceWebview|TikTok/i.test(ua);
+  /* Android: an intent link opens the app, or the web page if it isn't installed. iPhone: the app's own link. */
+  function appHref(web,pkg,scheme){return ANDROID?'intent://'+web.replace(/^https:\/\//,'')+'#Intent;scheme='+(scheme||'https')+';package='+pkg+';S.browser_fallback_url='+encodeURIComponent(web)+';end':web}
+  var APPS=[['Instagram',appHref('https://www.instagram.com/','com.instagram.android')],['TikTok',appHref('https://www.tiktok.com/','com.zhiliaoapp.musically')],
+    ['Facebook',appHref('https://www.facebook.com/','com.facebook.katana')],['Messenger',IOS?'fb-messenger://':appHref('https://www.messenger.com/','com.facebook.orca')]];
   function canShare(files){try{return !!(navigator.share&&navigator.canShare&&window.File&&navigator.canShare({files:files}))}catch(e){return false}}
   function canShareExt(ext){try{return canShare([new File([''],'x.'+ext,{type:MIME[ext]||''})])}catch(e){return false}}
 
@@ -106,9 +120,19 @@ small{display:block;color:var(--mute);line-height:1.45}
   }
   function download(it){var l=document.createElement('a');l.href=it.dl;l.download=it.file;l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}
   var savedNote='Saved. Find it in your Gallery or Google Photos (in Downloads).';
+  /* Android only: the main picture starts saving by itself, once per photo, so a refresh doesn't make copies.
+     A browser may refuse, and the page can't tell, so it never claims "Saved" and the buttons stay. */
+  var autoDone=false;
+  function autoSave(it,note){
+    if(autoDone)return;autoDone=true;
+    var key='lp.saved:'+p+'.'+m;
+    try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+    download(it);note.textContent='Saving to your gallery… If it doesn\'t appear, tap the Save button.';
+  }
 
   /* the buttons, per phone */
   var h='<h1>'+esc(title)+'</h1>'+(q.get('s')?'<p class="sub">'+esc(q.get('s'))+'</p>':'<p class="sub"></p>');
+  if(INAPP)h+='<p class="err inapp">To save your photos, open this page in <b>'+(IOS?'Safari':'Chrome')+'</b>: tap the <b>⋯</b> menu, then <b>Open in browser</b>.</p>';
   var allShare=IOS&&items.every(function(it){return it.share});
   if(items.length>1&&(allShare||ANDROID))
     h+='<div class="all"><button type="button" class="btn" id="all" aria-disabled="true">'+(IOS?'Save all to Photos':'Save all to gallery')+'</button><p class="note" id="allNote" aria-live="polite"></p></div>';
@@ -116,10 +140,10 @@ small{display:block;color:var(--mute);line-height:1.45}
     var lab=esc(it.label.toLowerCase()),vid=isVid(it.ext),btns;
     if(IOS&&it.share)
       btns='<button type="button" class="btn act-save" aria-disabled="true">Save '+lab+' to Photos</button>'+
-           '<button type="button" class="btn alt act-share" aria-disabled="true">Post to Instagram or send</button>';
+           '<button type="button" class="btn alt act-share" aria-disabled="true">Post to Instagram, TikTok, Messenger…</button>';
     else if(ANDROID)
       btns='<a class="btn act-dl" aria-disabled="true" href="'+esc(it.dl)+'" download="'+esc(it.file)+'">Save '+lab+' to gallery</a>'+
-           (it.share?'<button type="button" class="btn alt act-share" aria-disabled="true">Post to Instagram or send</button>':'');
+           (it.share?'<button type="button" class="btn alt act-share" aria-disabled="true">Post to Instagram, TikTok, Messenger…</button>':'');
     else
       btns='<a class="btn act-dl" aria-disabled="true" href="'+esc(it.dl)+'" download="'+esc(it.file)+'">'+(IOS?'Save ':'Download ')+lab+'</a>'+
            (it.share&&!IOS?'<button type="button" class="btn alt act-share" aria-disabled="true">Share '+lab+'</button>':'');
@@ -127,10 +151,18 @@ small{display:block;color:var(--mute);line-height:1.45}
       '<div class="media"><div class="wait">Getting your '+lab+'…</div></div>'+btns+'<p class="note" aria-live="polite"></p></figure>';
   });
   var anyVid=items.some(function(it){return isVid(it.ext)});
+  if((IOS||ANDROID)&&!INAPP)h+='<p class="note">Saved it? Open an app to post it:</p><nav class="apps">'+APPS.map(function(x){return'<a href="'+esc(x[1])+'">'+x[0]+'</a>'}).join('')+'</nav>';
   h+='<small>'+(IOS&&allShare?'<b>Save to Photos</b> opens your iPhone\'s menu: tap <b>Save Image</b> or <b>Save Video</b>.'
     :IOS?'To save a picture, press and hold it, then choose <b>Save to Photos</b>.'+(anyVid?' Videos go to Files → Downloads: open one, tap Share, then <b>Save Video</b>.':'')
     :ANDROID?'Saved files show up in your Gallery or Google Photos, in the Downloads album.'
     :'Scan the QR code with your phone to save straight to your photos.')+'</small>';
+  /* iPhone: one Save button that stays on screen (Photos is only reachable through the share menu) */
+  var STICK=IOS&&items[0].key==='main'&&items[0].share;
+  if(STICK){
+    var what=items[0].label.toLowerCase();
+    h+='<div class="stick"><button type="button" class="btn" id="stick" aria-disabled="true">Save '+esc(what)+' to Photos</button><p class="note">Then tap <b>'+(isVid(items[0].ext)?'Save Video':'Save Image')+'</b></p><p class="note" id="stickNote" aria-live="polite"></p></div>';
+    document.body.className='stuck';
+  }
   app.innerHTML=h;
 
   function wire(it,fig){
@@ -141,6 +173,11 @@ small{display:block;color:var(--mute);line-height:1.45}
     var s=fig.querySelector('.act-save');if(s)s.onclick=function(){share([it],note)};
     var sh=fig.querySelector('.act-share');if(sh)sh.onclick=function(){share([it],note)};
     var d=fig.querySelector('.act-dl');if(d&&ANDROID)d.addEventListener('click',function(){setTimeout(function(){note.textContent=savedNote},600)});
+    if(it.key==='main'){
+      var st=document.getElementById('stick');
+      if(st){st.removeAttribute('aria-disabled');st.onclick=function(){share([it],document.getElementById('stickNote'))}}
+      if(ANDROID&&!INAPP)autoSave(it,note);
+    }
     readyAll();
   }
   /* "Save all" works once every file is online */

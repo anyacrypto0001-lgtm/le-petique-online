@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.3.0',db:2,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.4.0',db:2,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -614,7 +614,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
       <fieldset id="drvBox"><legend>Printer drivers</legend>
         <div id="drvList" style="display:flex;flex-direction:column;gap:10px"></div>
         <p class="srv" id="drvMsg" hidden></p>
-        <p class="hint">DNP drivers are bundled in the <b>drivers</b> folder next to LePetique.exe. <b>Install</b> asks Windows for permission and installs the driver; then switch the printer on and plug it in, and Windows adds it. To add another driver, put its folder (the one with the .inf file) inside <b>drivers</b> and tap Refresh printers.</p>      </fieldset>
+        <p class="hint">DNP drivers live in the <b>drivers</b> folder next to LePetique.exe. If one isn't there yet, <b>Get driver from DNP</b> downloads it straight from DNP. <b>Install</b> asks Windows for permission and installs the driver; then switch the printer on and plug it in, and Windows adds it. To add another driver, put its folder (the one with the .inf file) inside <b>drivers</b> and tap Refresh printers.</p>      </fieldset>
     </section>
 
     <section class="spane" data-pane="sharing" role="tabpanel" hidden>
@@ -3347,6 +3347,14 @@ function elBox(x,e,opt){
   const img=e.type==='logo'?assets.logo:assets['st_'+e.id],ar=img?img.height/img.width:.45;
   return{x:e.x-e.w/2,y:e.y-e.w*ar/2,w:e.w,h:e.w*ar,img};
 }
+/* Tidies a social link into the https form that Instagram and friends register, so a scanning phone can open the app.
+   Anything else, or text that can't be read as a link, is returned exactly as typed. */
+function appLink(u){
+  const s=String(u||'').trim(),m=/^(?:https?:\/\/)?(?:(?:www|m|mobile)\.)?(instagram\.com|tiktok\.com|facebook\.com|youtube\.com|youtu\.be|wa\.me)(?![^\/?#])([^\s?#]*)(\?[^\s#]*)?(#\S*)?$/i.exec(s);
+  if(!m)return u;
+  const host=m[1].toLowerCase(),q=(m[3]||'').slice(1).split('&').filter(x=>x&&!/^(utm_[a-z_]+|igsh|igshid|fbclid|mibextid|si|_t|_r|is_from_webapp|sender_device)(=|$)/i.test(x)).join('&');
+  return'https://'+(/^(youtu\.be|wa\.me)$/.test(host)?'':'www.')+host+(m[2]||'/')+(q?'?'+q:'')+(m[4]||'');
+}
 const qrCache=new Map();
 function qrMatrix(url){if(!qrCache.has(url)){if(qrCache.size>30)qrCache.clear();qrCache.set(url,QR.encode(url,1))}return qrCache.get(url)}
 function drawEl(x,e,opt){
@@ -4047,8 +4055,8 @@ function renderDrivers(){
   el.innerHTML=DRIVERS.length?driverGroups().map(g=>{const d=g.use.d,
       chip=d.installed?`<span class="chip2 ok">Installed${d.installedVersion&&d.installedVersion!=='installed'?' · '+esc(d.installedVersion):''}</span>`:'<span class="chip2 warn">Not installed</span>',
       models=(d.models||[]).slice(0,4).join(', '),
-      note=d.warn?`<span class="hint" style="color:#ffcf6b">${esc(d.warn)}</span>`:g.others.length?`<span class="hint">A package for another Windows version is also in the folder; it isn't needed on this computer.</span>`:'';
-    return `<div class="drv"><div class="drvt"><div class="drvh"><b>${esc(g.title)}</b>${chip}</div><span class="hint">Driver ${esc(d.version||'?')}${models?' · works with '+esc(models):''}</span>${note}</div><button data-drv="${g.use.i}" ${d.warn?'disabled':''}>${d.installed?'Repair / update':'Install'}</button></div>`}).join(''):'<p class="hint">No drivers found in the drivers folder.</p>';
+      note=d.available?`<span class="hint">Not on this laptop yet: download it from DNP's own website (about ${esc(d.mb)} MB), then tap Install.</span>`:d.warn?`<span class="hint" style="color:#ffcf6b">${esc(d.warn)}</span>`:g.others.length?`<span class="hint">A package for another Windows version is also in the folder; it isn't needed on this computer.</span>`:'';
+    return `<div class="drv"><div class="drvt"><div class="drvh"><b>${esc(g.title)}</b>${chip}</div><span class="hint">Driver ${esc(d.version||'?')}${models?' · works with '+esc(models):''}</span>${note}</div><button data-drv="${g.use.i}" ${d.warn?'disabled':''}>${d.available?'Get driver from DNP':d.installed?'Repair / update':'Install'}</button></div>`}).join(''):'<p class="hint">No drivers found in the drivers folder.</p>';
   /* DNP printers the booth supports but whose driver isn't bundled (DNP lists no DS620 driver for Windows 11) */
   if(!DRIVERS.some(d=>/620/.test(d.name+' '+(d.models||[]).join(' '))))el.insertAdjacentHTML('beforeend',`<div class="drv"><div class="drvt"><div class="drvh"><b>DNP DS620 / DS620A</b><span class="chip2">Driver not included</span></div><span class="hint">Supported by the booth, but DNP's driver is for Windows 7, 8 and 10 only. When you get the printer, put its driver folder (the one with the .inf file) in the <b>drivers</b> folder, then tap Refresh printers.</span></div><button disabled>Not included</button></div>`);
 }
@@ -4824,7 +4832,15 @@ $('#prList').addEventListener('click',async e=>{const b=e.target.closest('[data-
 $('#prAddBtn').addEventListener('click',()=>{const n=$('#prAdd').value;if(!n)return;const L=printerCfgs();if(!L.some(c=>c.name===n))L.push(newPrinterCfg(n));S.print.autoAdded=true;autoPickPrinter();saveSettings();renderPrinting();refreshStatuses()});
 $('#prRefresh').addEventListener('click',async()=>{$('#prStatus').textContent='Looking for printers…';await loadPrinters(true);renderPrinting();refreshStatuses();loadDrivers()});
 $('#drvList').addEventListener('click',async e=>{const b=e.target.closest('[data-drv]');if(!b)return;const d=(DRIVERS||[])[+b.dataset.drv];if(!d)return;
-  const msg=$('#drvMsg');b.disabled=true;b.textContent='Waiting for Windows…';msg.hidden=false;msg.className='srv';msg.textContent='Windows will ask for permission to install the driver. Choose Yes.';
+  const msg=$('#drvMsg');
+  if(d.available){ /* not on this laptop yet: fetch it from DNP first. Installing is still a separate tap. */
+    b.disabled=true;b.textContent='Downloading from DNP...';msg.hidden=false;msg.className='srv';msg.textContent="Downloading the driver from DNP's website. This can take a minute.";
+    syncPin();
+    try{const res=await fetch('/api/drivers/get?name='+encodeURIComponent(d.name),{method:'POST',headers:{'X-Pin':encodeURIComponent(lockSecret())}}),r=await res.json().catch(()=>({}));
+      msg.className='srv'+(r.ok?' on':'');msg.textContent=r.ok?'Downloaded. Now tap Install.':r.error||'The download did not work.'}
+    catch(err){msg.textContent='Could not reach the booth server.'}
+    return loadDrivers()}
+  b.disabled=true;b.textContent='Waiting for Windows…';msg.hidden=false;msg.className='srv';msg.textContent='Windows will ask for permission to install the driver. Choose Yes.';
   try{const r=await(await fetch('/api/drivers/install?name='+encodeURIComponent(d.name),{method:'POST'})).json();
     msg.className='srv'+(r.ok?' on':'');msg.textContent=r.ok?(r.message||'Driver installed.'):'Install failed: '+(r.error||'unknown error')}
   catch(err){msg.textContent='Could not reach the booth server.'}
@@ -5320,7 +5336,7 @@ function renderDeco(){
         return `<button type="button" data-deco="${d.id}" data-go="${esc(d.mode)}" class="decobtn${sel}" style="${st};font-size:calc(${+d.size||3} * 1cqw);background:${esc(d.bg||S.accent)};color:${esc(d.color||S.ui.theme.accentInk||'#fff')};border-radius:${d.r==null?999:+d.r}px${off?';outline:2px dashed currentColor;filter:grayscale(1)':''}">${esc(d.label||(M?modeName(d.mode):'Mode'))}</button>`}
       if(d.type==='qr'){const w=`width:calc(${+d.w||14} * 1cqw)`;
         if(!d.url)return `<div data-deco="${d.id}" class="${sel}" style="${st};${w};aspect-ratio:1;border:2px dashed currentColor;color:var(--mute);display:grid;place-items:center;font-size:14px;white-space:normal">QR: add a link</div>`;
-        let q='';try{q=QR.svg(d.url).replace('fill="#fff"',`fill="${esc(d.light||'#ffffff')}"`).replace('fill="#000"',`fill="${esc(d.dark||'#000000')}"`)}catch(e){q='<span>Link too long</span>'}
+        let q='';try{q=QR.svg(appLink(d.url)).replace('fill="#fff"',`fill="${esc(d.light||'#ffffff')}"`).replace('fill="#000"',`fill="${esc(d.dark||'#000000')}"`)}catch(e){q='<span>Link too long</span>'}
         return `<div data-deco="${d.id}" class="decoqr${sel}" style="${st};${w}">${q}</div>`}
       const img=assets[d.type==='logo'?'logo':'dz_'+d.id];
       return img?`<img data-deco="${d.id}" class="${sel}" alt="" src="${img.src}" style="${st};width:calc(${+d.w||20} * 1cqw)">`:
