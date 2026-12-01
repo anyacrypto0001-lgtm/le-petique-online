@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.5.0',db:2,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.6.0',db:2,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Great+Vibes&family=Montserrat:wght@500;700&family=Outfit:wght@400;600;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@700&family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;700&family=DM+Serif+Display&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Great+Vibes&family=Inter:wght@400;700&family=Montserrat:wght@500;700&family=Nunito:wght@400;700&family=Outfit:wght@400;600;800&family=Playfair+Display:wght@400;600;700&family=Poppins:wght@400;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE   playful, party-night, big and touch-first
@@ -80,7 +80,7 @@ body.designing #app{pointer-events:none;z-index:47;transform:translate(var(--dzx
 .mode svg{width:var(--isz,86px);height:var(--isz,86px);flex:none;color:var(--icon,var(--accent))}
 .mode .mtxt{display:flex;flex-direction:column;gap:6px;align-items:inherit;text-align:inherit;min-width:0}
 .mode.row{flex-direction:row}.mode.row .mtxt{flex:1}
-.mode b{font-size:var(--tsz,23px);font-family:var(--headfont,inherit)}.mode span{color:inherit;opacity:.7;font-size:var(--dsz,15px)}.mode .mx{opacity:1;color:var(--accent);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:calc(var(--dsz,15px) * .85)}
+.mode b{font-size:var(--tsz,23px);font-family:var(--headfont,inherit)}.mode span{color:inherit;opacity:.7;font-size:var(--dsz,15px)}.mode .mx{opacity:1;color:var(--acctext,var(--accent));font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:calc(var(--dsz,15px) * .85)}
 .deco{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .deco>*{position:absolute;translate:-50% -50%;white-space:pre;line-height:1.1;text-align:center;margin:0}
 .deco img{display:block;height:auto}
@@ -177,7 +177,7 @@ body.capturing .controls,body.capturing #readyBack{visibility:hidden}
 .qr b{font-size:16px}.qr span{font-size:13px;color:#5d5058;overflow-wrap:anywhere}
 .qrs.two .qr b{font-size:14px}
 .act.primary{background:var(--accent);border-color:transparent;color:var(--accentink,#fff)}
-.act.danger{color:#ff8a8a}
+.act.danger{color:var(--bad,#ff8a8a)}
 @media (orientation:portrait),(max-width:760px){
  .review{flex-direction:column;gap:16px}
  .resultwrap{height:auto;flex:1 1 auto}
@@ -210,7 +210,7 @@ body.capturing .controls,body.capturing #readyBack{visibility:hidden}
 .slr output{min-width:5.2em;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
 .slr .nudge{width:42px;min-height:42px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;line-height:1}
 .chip2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.chip2.ok{color:#7fe0a0;border-color:#3d7f58}.chip2.warn{color:#ffcf6b;border-color:#8a6d25}.chip2.bad{color:#ff9b9b;border-color:#8a3a3a}
+.chip2.ok{color:var(--ok,#7fe0a0);border-color:#3d7f58}.chip2.warn{color:var(--warn,#ffcf6b);border-color:#8a6d25}.chip2.bad{color:var(--bad,#ff9b9b);border-color:#8a3a3a}
 .drv{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .drvt{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 240px}
 .drvh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.drvh b{overflow-wrap:anywhere}
@@ -232,6 +232,9 @@ body.capturing .controls,body.capturing #readyBack{visibility:hidden}
 #admin .sheet{height:min(900px,100%);scrollbar-gutter:stable} /* same size on every settings tab, so nothing jumps */
 .sheet{background:var(--bg);border:1px solid var(--line);border-radius:24px;width:min(1120px,100%);max-height:100%;overflow:auto;padding:0 22px 22px;-webkit-user-select:text;user-select:text}
 .sheet>header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:18px 0 14px;z-index:1}
+.sheet>header .hbtns{display:flex;gap:10px;align-items:center}
+#nightBox{display:grid;gap:8px;margin-top:10px}#nightBox select,#nightBox input{width:100%;min-height:44px}#nightBox :disabled,#nightBtn:disabled{opacity:.45;cursor:default}
+.nighttimes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet h2{margin:0;font-size:26px}
 /* settings: sections on the left, one at a time; boxes two across at most */
 .sbody{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:start}
@@ -246,10 +249,10 @@ body.capturing .controls,body.capturing #readyBack{visibility:hidden}
   .snav .tab{width:auto;flex:0 0 auto;text-align:center}
 }
 fieldset{border:1px solid var(--line);border-radius:18px;padding:14px 18px 18px;margin:0;display:flex;flex-direction:column;gap:12px}
-legend{padding:0 6px;font-weight:600;color:var(--accent)}
+legend{padding:0 6px;font-weight:600;color:var(--acctext,var(--accent))}
 label{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--mute)}
 label.chk{flex-direction:row;align-items:flex-start;gap:12px;color:var(--ink);font-size:16px;line-height:24px} /* the box sits beside the first line, even when the text wraps */
-input[type=text],input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+input[type=text],input[type=number],input[type=time],select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
 input[type=color]{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
 input[type=file]{font-size:14px;color:var(--mute)}
@@ -257,10 +260,11 @@ input[type=file]{font-size:14px;color:var(--mute)}
 .hint{margin:0;font-size:14px;color:var(--mute)}
 .asset{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;padding:6px 0;border-top:1px solid var(--line)}
 .asset .st{font-size:13px;color:var(--mute)}
-.asset .st.on{color:var(--accent)}
+.asset .st.on{color:var(--acctext,var(--accent))}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 .btnrow button,.asset button,.mini{padding:9px 16px;border-radius:12px;border:1px solid var(--line);min-height:44px;background:var(--panel)}
-.danger{color:#ff8a8a}
+.btnrow button.go{background:var(--accent);border-color:transparent}
+.danger{color:var(--bad,#ff8a8a)}
 .pinbox{background:var(--bg);border:1px solid var(--line);border-radius:28px;padding:28px;text-align:center;width:min(360px,100%)}
 .pinbox h2{margin:0 0 14px}
 .dots{display:flex;justify-content:center;gap:12px;height:20px;margin-bottom:20px}
@@ -280,16 +284,16 @@ body.webmode:not(.designing) .screen{pointer-events:none}
 .webbox .go{height:52px;border-radius:16px}
 #webEvents{display:grid;gap:10px;margin:10px 0 14px}
 .webev{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;height:auto}.webev em{font-style:normal;font-size:13px;opacity:.7}
-#webBar{position:fixed;top:0;left:0;right:0;z-index:35;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:max(8px,env(safe-area-inset-top)) 14px 8px;background:#141014;color:#fbf5ef;border-bottom:1px solid #3b2f3a;font-family:Outfit,system-ui,sans-serif}
+#webBar{position:fixed;top:0;left:0;right:0;z-index:35;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:max(8px,env(safe-area-inset-top)) 14px 8px;--bg:#141014;--line:#3b2f3a;--ink:#fbf5ef;--panel:#221a22;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);font-family:var(--uifont,Outfit),system-ui,sans-serif}
 #webBar[hidden]{display:none}
 /* the analytics inside the booth (opened from Settings): full screen, above the settings */
-#anView{z-index:60;padding:0;display:flex;flex-direction:column;place-items:stretch;background:#141014;-webkit-backdrop-filter:none;backdrop-filter:none}
-#anView .anbar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:#221a22;border-bottom:1px solid #3b2f3a;color:#fbf5ef}
+#anView{z-index:60;padding:0;display:flex;flex-direction:column;place-items:stretch;--bg:#141014;--panel:#221a22;--line:#3b2f3a;--ink:#fbf5ef;background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+#anView .anbar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);color:var(--ink)}
 #anView .anbar b{margin-right:auto}
 #anView .anbar .hint{opacity:.7;font-size:13px}
 #anFrame{flex:1;border:0;width:100%;background:#fff}
-#webBar a.mini{display:inline-flex;align-items:center;text-decoration:none;color:inherit;border:1px solid #3b2f3a;border-radius:999px;padding:8px 14px;font-size:14px}
-#webBar .webbooth{font-size:13px;font-weight:700;color:#ff5a7a;border:1px solid #ff5a7a;border-radius:999px;padding:3px 10px}#webBar .webbooth:empty{display:none}
+#webBar a.mini{display:inline-flex;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+#webBar .webbooth{font-size:13px;font-weight:700;color:var(--acctext,#ff5a7a);border:1px solid currentColor;border-radius:999px;padding:3px 10px}#webBar .webbooth:empty{display:none}
 #webBar b{margin-right:auto}#webBar .hint{margin:0;opacity:.7;font-size:13px}
 body.designing #webBar{display:none}
 .pwform{display:flex;gap:10px;margin-bottom:16px}
@@ -313,7 +317,7 @@ body.designing #webBar{display:none}
 .edact{display:flex;gap:8px}
 .mini:disabled{opacity:.4;cursor:default}
 .edbody{flex:1;display:flex;gap:16px;min-height:0;padding-top:12px}
-.edstage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:repeating-conic-gradient(#1c171c 0 25%,#191419 0 50%) 0 0/24px 24px;border-radius:16px;padding:16px;position:relative}
+.edstage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:repeating-conic-gradient(color-mix(in srgb,var(--ink) 4%,var(--bg)) 0 25%,var(--bg) 0 50%) 0 0/24px 24px;border-radius:16px;padding:16px;position:relative}
 .edcanvas{position:relative;touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #edCanvas{display:block;width:100%;height:100%;cursor:pointer}
 #edSel{position:absolute;border:2px solid var(--accent);border-radius:4px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,0)}
@@ -360,8 +364,8 @@ body.designing #webBar{display:none}
 .ellist{display:flex;flex-direction:column;gap:6px}
 .elbtn{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);min-height:44px;text-align:left;font-size:15px}
 .elbtn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
-.elrow{display:flex;gap:6px}.elrow .elbtn{flex:1}.elx{width:44px;flex:none;border:1px solid var(--line);border-radius:10px;color:#ff8a8a;font-size:18px}
-.elx:hover{background:color-mix(in srgb,#ff8a8a 15%,transparent)}
+.elrow{display:flex;gap:6px}.elrow .elbtn{flex:1}.elx{width:44px;flex:none;border:1px solid var(--line);border-radius:10px;color:var(--bad,#ff8a8a);font-size:18px}
+.elx:hover{background:color-mix(in srgb,var(--bad,#ff8a8a) 15%,transparent)}
 .mvchips{display:flex;flex-wrap:wrap;gap:6px}.mvchips .chip{min-height:38px;padding:6px 12px;font-size:14px}
 .elbtn em{font-style:normal;color:var(--mute);font-size:13px;margin-left:auto}
 .adds{display:flex;flex-wrap:wrap;gap:6px}
@@ -463,7 +467,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 
 <div class="overlay" id="admin" hidden>
   <div class="sheet">
-    <header><h2>Booth settings</h2><button class="go small" id="adminClose">Done</button></header>
+    <header><h2>Booth settings</h2><span class="hbtns"><button type="button" class="mini" id="nightBtn" aria-pressed="false">☾ Night mode</button><button class="go small" id="adminClose">Done</button></span></header>
     <div class="sbody">
     <nav class="snav" id="snav" role="tablist" aria-label="Settings sections">
       <button class="tab" role="tab" data-st="event">Event</button>
@@ -501,6 +505,11 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <label>Booth screen accent colour<input data-k="accent" type="color"></label>
         <label class="chk"><input data-k="siteColors" type="checkbox"> Use my website's colours</label>
         <p class="hint">Settings take the colours and fonts from your website (set them in the Website editor, then Publish). Guest screens do too, until you choose colours for this event: then the event keeps its own.</p>
+        <div id="nightBox">
+          <label>Night mode<select data-k="night"><option value="site">Same as my website</option><option value="off">Off</option><option value="on">On</option><option value="time">By time</option></select></label>
+          <div class="nighttimes" id="nightTimes" hidden><label>From<input data-k="nightFrom" type="time"></label><label>To<input data-k="nightTo" type="time"></label></div>
+          <p class="hint" id="nightHint"></p>
+        </div>
       </fieldset>
       <fieldset><legend>Your fonts</legend>
         <p class="hint">Upload your own fonts (.ttf, .otf, .woff, .woff2). They then appear in every font menu: print templates, booth screens and the countdown. Only use fonts you have the right to use.</p>
@@ -2683,18 +2692,20 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     if(contrast(c.soft,c.bg)<3)c.soft=c.ink;
     c.onaccent=on(c.accent);return c;
   }
-  /* the website row (site_get) → a theme, or null when there is no website theme to follow */
+  /* the website row (site_get) → a theme. A site that was never published shows its built-in colours (starter() in site.js),
+     so a real row without v2 gives those. An empty or unreadable row means "not known": null, keep the page's own look. */
   function parse(row){
-    var v=obj(obj(row).v2);if(!v.theme&&!v.dark)return null;
+    row=obj(row);if(!Object.keys(row).length)return null;
+    var v=obj(row.v2);
     var T=obj(v.theme),D=obj(v.dark);
     return{light:colours(T.colors,PALETTE),dark:colours(D.colors,DARK),head:font(T.headFont),body:font(T.bodyFont),darkOn:D.on!==false,darkDef:D.def==='dark'||D.def==='device'?D.def:'light'};
   }
   /* just what parse() reads, to keep a copy of: no words, links or keys */
   function slim(row){var v=obj(obj(row).v2),T=obj(v.theme),D=obj(v.dark);
-    return v.theme||v.dark?{v2:{theme:{colors:T.colors,headFont:T.headFont,bodyFont:T.bodyFont},dark:{on:D.on,def:D.def,colors:D.colors}}}:{}}
+    return{v2:{theme:{colors:T.colors,headFont:T.headFont,bodyFont:T.bodyFont},dark:{on:D.on,def:D.def,colors:D.colors}}}}
   function fetchRow(url,key){
     var h={apikey:key,'Content-Type':'application/json'};if(/^eyJ/.test(key))h.Authorization='Bearer '+key;
-    return fetch(String(url).replace(/\/+$/,'')+'/rest/v1/rpc/site_get',{method:'POST',headers:h,body:'{}'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+    return fetch(String(url).replace(/\/+$/,'')+'/rest/v1/rpc/site_get',{method:'POST',headers:h,body:'{}'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('no website');return j});
   }
   /* light or dark, chosen the same way as on the website */
   function mode(t){
@@ -2713,10 +2724,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       function set(c,dark){var s=dark?c.band:mix(c.bg,'#ffffff',.55),m=contrast(c.soft,s)<3?c.ink:c.soft;
         return vars({bg:c.bg,surface:s,line:c.line,grid:mix(c.line,s,.5),text:c.ink,text2:m,muted:m,accent:c.accent,'on-accent':c.onaccent})}
       return':root{'+set(t.light,false)+'}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){'+set(t.dark,true)+'}}:root[data-theme="dark"]{'+set(t.dark,true)+'}'+
-        'body{font-family:'+fam(t.body)+'}.bar h1 span,.bar h1 span[style]{color:var(--text2)!important}'},
+        'body{font-family:'+fam(t.body)+'}'+(t.head===t.body?'':'h1,h2{font-family:'+fam(t.head)+'}')+'h1 span,h1 span[style]{color:var(--text2)!important}'},
     siteeditor:function(t){var m=mode(t),c=t[m],dark=m==='dark',panel=mix(c.bg,c.band,.5),soft=contrast(c.soft,c.band)<3?c.ink:c.soft;
       return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,panel:panel,panel2:dark?c.band:mix(c.bg,'#ffffff',.6),ink:c.ink,mute:soft,line:c.line,bad:dark?'#ff9d94':'#a3261f',good:dark?'#8fd9a3':'#1e6b35'})+'}'+
-        'button.go{color:var(--on-a)}'}
+        'button.go{color:var(--on-a)}html,body{font-family:'+fam(t.body)+'}.stage{background:'+mix(c.line,c.bg,.35)+'}'}
   };
   function paint(page,t){
     if(!t||!PAGES[page])return false;
@@ -2738,6 +2749,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       get=fetch('/api/sitetheme').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
     if(!get)return;
     get.then(function(row){
+      if(!Object.keys(obj(row)).length&&page==='analytics'&&!cfg.url)return; /* the booth has no copy yet */
       var s=slim(row),t=parse(s);
       try{localStorage.setItem('lp.theme',JSON.stringify(s))}catch(e){}
       if(!paint(page,t)){var st=document.getElementById('lp-sitetheme');if(st)st.remove()}
@@ -2754,7 +2766,7 @@ const cam=$('#cam'),bgcam=$('#bgcam');
 const LP_WEB=!!window.LP_WEB,LS_KEY=LP_WEB?'petique.web.settings':'petique.settings',DB_NAME=LP_WEB?'petique-web':'petique';
 
 /* ---------- settings ---------- */
-const DEF={siteColors:true,eventName:'Le Petique',eventSub:'Smile, darling',showDate:true,frameBg:'#fbf5ef',frameInk:'#1d1620',accent:'#ff5a7a',font:'Fraunces',
+const DEF={siteColors:true,night:'site',nightFrom:'18:00',nightTo:'06:00',eventName:'Le Petique',eventSub:'Smile, darling',showDate:true,frameBg:'#fbf5ef',frameInk:'#1d1620',accent:'#ff5a7a',font:'Fraunces',
   countdown:3,stripShots:4,gifFrames:4,boomSec:1.6,mirror:true,mirrorOut:false,sound:true,cameraId:'',filter:'none',customFonts:[],customFilters:[],
   modes:{strip:true,gif:true,boom:true,scribble:false,video:false},
   videoSec:15,videoMic:'',videoEarly:true,videoReady:'Get ready to say something!',videoText:'Recording',
@@ -2837,7 +2849,15 @@ const FONTS={
   'Montserrat':{fam:'Montserrat, "Segoe UI", sans-serif',style:'normal',weight:500},
   'Montserrat Bold':{fam:'Montserrat, "Segoe UI", sans-serif',style:'normal',weight:700},
   'Outfit':{fam:'Outfit, system-ui, sans-serif',style:'normal',weight:400},
-  'Outfit Black':{fam:'Outfit, system-ui, sans-serif',style:'normal',weight:800}};
+  'Outfit Black':{fam:'Outfit, system-ui, sans-serif',style:'normal',weight:800},
+  /* the other fonts the Website editor offers (HEADS and BODIES in site.js) */
+  'DM Serif Display':{fam:'"DM Serif Display", Georgia, serif',style:'normal',weight:400},
+  'Cormorant Garamond':{fam:'"Cormorant Garamond", Georgia, serif',style:'normal',weight:600},
+  'Tinos':{fam:'Tinos, "Times New Roman", serif',style:'normal',weight:400},
+  'Poppins':{fam:'Poppins, system-ui, sans-serif',style:'normal',weight:400},
+  'Inter':{fam:'Inter, system-ui, sans-serif',style:'normal',weight:400},
+  'DM Sans':{fam:'"DM Sans", system-ui, sans-serif',style:'normal',weight:400},
+  'Nunito':{fam:'Nunito, system-ui, sans-serif',style:'normal',weight:400}};
 const F=()=>FONTS[S.font]||FONTS.Fraunces;
 
 /* ---------- your own fonts and filters ----------
@@ -3021,11 +3041,12 @@ function screenBg(el,bg,assetKey){
 function applyTheme(){
   clearMvStyles();
   const U=S.ui,L=look(),T=L.T,accent=L.accent,r=document.documentElement.style,st=U.start;
-  staffTheme();
+  staffTheme();brandCheck();
   const tv=(k,v)=>v?r.setProperty(k,v):r.removeProperty(k),hf=T.headFont==='body'?null:T.headFont?FONTS[T.headFont]:(FONTS.Slight&&FONTS.Slight.custom?FONTS.Slight:null),bf=FONTS[T.btnFont]; /* headings: the font chosen, else an uploaded Slight, 'body' = same as everyday text */
   tv('--headfont',hf&&hf.fam);tv('--btnfont',bf&&bf.fam);tv('--headink',T.headInk);tv('--btn2bg',T.btn2Bg);tv('--btn2ink',T.btn2Ink);
   r.setProperty('--accent',accent);r.setProperty('--bg',T.bg);r.setProperty('--panel',T.panel);r.setProperty('--ink',T.ink);r.setProperty('--mute',T.mute);
   r.setProperty('--line',`color-mix(in srgb, ${T.ink} 17%, ${T.bg})`);r.setProperty('--r',(+T.radius||0)+'px');r.setProperty('--uifont',(FONTS[T.font]||FONTS.Outfit).fam);
+  tv('--acctext',L.site&&LPTheme.contrast(accent,T.panel)<4.5?T.ink:''); /* a pale website accent is fine on buttons, not as words */
   r.setProperty('--accentink',T.accentInk||'#ffffff');r.setProperty('--qr',(+U.share.qrSize||210)+'px');r.setProperty('--flash',U.capture.flashColor||'#fff');
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=T.bg;
   /* start screen */
@@ -3035,6 +3056,7 @@ function applyTheme(){
   /* the website's colours may be light: over the live camera the start screen keeps light words, elsewhere untouched title colours follow */
   const own=(v,d)=>L.site&&!cam&&sameCol(v,d)?T.ink:v;
   if(L.site&&cam)a.style.setProperty('--ink',DEF_UI.theme.ink);else a.style.removeProperty('--ink');
+  a.style.setProperty('--acctext',L.site&&!cam?T.ink:'');
   a.style.setProperty('--tsize',+st.titleSize||11);a.style.setProperty('--tcolor',own(st.titleColor,DEF_UI.start.titleColor));a.style.setProperty('--sub',own(st.subColor,DEF_UI.start.subColor));
   a.style.setProperty('--btn',st.btnColor||accent);a.style.setProperty('--btnink',st.btnInk||T.accentInk||'#fff');a.style.setProperty('--logo',(+st.logoSize||160)+'px');
   const te=(getTpl('strip').els||[]).find(e=>e.type==='text'&&/\{event\}/i.test(e.text)),h=$('#aName');
@@ -3085,10 +3107,56 @@ try{siteRow=JSON.parse(localStorage.getItem(SITE_KEY)||'null');SITE=LPTheme.pars
 const siteOn=()=>!!SITE&&S.siteColors!==false;
 const sameCol=(a,b)=>String(a||'').toLowerCase()===String(b||'').toLowerCase();
 function siteFollows(){return siteOn()&&sameCol(S.accent,DEF.accent)&&['bg','panel','ink','mute','accentInk'].every(k=>sameCol(S.ui.theme[k],DEF_UI.theme[k]))}
+/* ---------- night mode: the website's dark colours, switched on by the booth ----------
+   S.night is 'site' (as the website would show), 'off', 'on' or 'time'. What is wanted and what is showing are kept apart:
+   modeNow only moves between guests (nightTick) or when staff choose (nightChanged), so other redraws can't flip a session. */
+let modeNow='',nightOver=null; /* nightOver: the staff button during a schedule, until the schedule next changes */
+const HHMM=/^([01]\d|2[0-3]):[0-5]\d$/;
+function nightAt(from,to,mins){
+  if(!HHMM.test(from)||!HHMM.test(to))return false;
+  const m=t=>+t.slice(0,2)*60+ +t.slice(3),a=m(from),b=m(to);
+  return a<b?mins>=a&&mins<b:a>b&&(mins>=a||mins<b); /* may run past midnight; the same two times: never */
+}
+function modeWanted(){
+  if(!LP_WEB){
+    if(S.night==='on')return'dark';
+    if(S.night==='off')return'light';
+    if(S.night==='time'){const d=new Date(),sched=nightAt(S.nightFrom,S.nightTo,d.getHours()*60+d.getMinutes())?'dark':'light';
+      if(nightOver&&nightOver.sched!==sched)nightOver=null;
+      return nightOver?nightOver.mode:sched}
+  }
+  return LPTheme.mode(SITE);
+}
+const siteMode=()=>modeNow||(modeNow=modeWanted());
+function nightTick(){
+  if(!siteOn()||!designIdle())return;
+  const w=modeWanted();if(w===modeNow)return;
+  modeNow=w;applyTheme();renderModes();syncBrand();
+}
+/* staff changed something: show it straight away */
+function nightChanged(keepOver){if(!keepOver)nightOver=null;modeNow=SITE?modeWanted():'';applyTheme();renderModes();renderNight()}
+function nightToggle(){
+  if(!siteOn())return;
+  const next=siteMode()==='dark'?'light':'dark';
+  if(S.night==='time'){modeWanted(); /* drops an override that has run out */
+    const d=new Date();nightOver={mode:next,sched:nightAt(S.nightFrom,S.nightTo,d.getHours()*60+d.getMinutes())?'dark':'light'}}
+  else{S.night=next==='dark'?'on':'off';saveSettings()}
+  nightChanged(true);
+}
+function renderNight(){
+  const box=$('#nightBox'),btn=$('#nightBtn'),on=siteOn(),dark=on&&siteMode()==='dark';
+  box.hidden=btn.hidden=LP_WEB; /* the booth's own setting: not part of an event's design */
+  const sel=box.querySelector('[data-k="night"]');sel.value=S.night;
+  box.querySelectorAll('[data-k]').forEach(el=>el.disabled=!on);btn.disabled=!on;
+  $('#nightTimes').hidden=S.night!=='time';
+  btn.textContent=dark?'☀ Day mode':'☾ Night mode';btn.setAttribute('aria-pressed',String(dark));
+  $('#nightHint').textContent=on?(S.night==='time'?'Uses this laptop\'s clock and changes between guests. The button at the top overrides it until the next time above.':'Dark colours from your website, for the booth\'s settings, guest screens and the Wi-Fi photo page. An event with its own colours keeps them for guests.')
+    :S.siteColors===false?'Tick "Use my website\'s colours" to use night mode.':'Night mode works once the booth has read your website\'s colours: connect to the internet.';
+}
 /* the colours and fonts the guest screens are drawn with */
 function look(){
   if(!siteFollows())return{accent:S.accent,T:S.ui.theme,site:false};
-  const c=SITE[LPTheme.mode(SITE)],T=Object.assign({},S.ui.theme,{bg:c.bg,panel:c.band,ink:c.ink,mute:c.soft,accentInk:c.onaccent});
+  const c=SITE[siteMode()],T=Object.assign({},S.ui.theme,{bg:c.bg,panel:c.band,ink:c.ink,mute:c.soft,accentInk:c.onaccent});
   if(T.font===DEF_UI.theme.font&&FONTS[SITE.body])T.font=SITE.body;
   if(!T.headFont&&FONTS[SITE.head]&&!(FONTS.Slight&&FONTS.Slight.custom))T.headFont=SITE.head; /* an uploaded Slight still heads */
   return{accent:c.accent,T,site:true};
@@ -3097,15 +3165,20 @@ function staffTheme(){
   let st=document.getElementById('lp-stafftheme');
   if(!siteOn()){if(st)st.remove();return}
   if(!st){st=document.createElement('style');st.id='lp-stafftheme';document.head.appendChild(st)}
-  const m=LPTheme.mode(SITE),c=SITE[m],f=FONTS[SITE.body];
-  const css=`.sheet,.ed,.dz,.pinbox,.camerr{color-scheme:${m};--accent:${c.accent};--accentink:${c.onaccent};--bg:${c.bg};--panel:${c.band};--line:${c.line};--ink:${c.ink};--mute:${c.soft}${f?`;font-family:${f.fam}`:''}}`;
+  const m=siteMode(),c=SITE[m],f=FONTS[SITE.body],light=LPTheme.contrast(c.bg,'#000000')>=LPTheme.contrast(c.bg,'#ffffff');
+  const css=`.sheet,.ed,.dz,.pinbox,.camerr,#webBar,#anView{color-scheme:${m};${light?'--warn:#805000;--bad:#a3261f;--ok:#1e6b35;':''}--acctext:${LPTheme.contrast(c.accent,c.band)<4.5?c.ink:c.accent};--accent:${c.accent};--accentink:${c.onaccent};--bg:${c.bg};--panel:${c.band};--line:${c.line};--ink:${c.ink};--mute:${c.soft}${f?`;font-family:${f.fam}`:''}}`;
   if(st.textContent!==css)st.textContent=css;
 }
+/* what the Wi-Fi guest page should look like goes to the booth's server whenever it changes */
+let brandWas='';
+function siteBrand(){const c=siteFollows()?SITE[siteMode()]:null;return c?{bg:c.bg,card:c.band,ink:c.ink,mute:c.soft,line:c.line,on:c.onaccent}:null}
+function brandCheck(){const k=JSON.stringify([siteBrand(),look().accent]);if(k!==brandWas){brandWas=k;syncBrand()}}
 /* a new theme is drawn between guests, never in the middle of a session */
 function sitePaint(){
   clearTimeout(siteWait);
   if(!designIdle()&&!adminOpen){siteWait=setTimeout(sitePaint,5000);return}
-  applyTheme();renderModes();syncBrand();
+  if(designIdle())modeNow=''; /* the website may have changed its light or dark default */
+  applyTheme();renderModes();syncBrand();if(adminOpen)renderNight();
 }
 /* the booth's own project, or (online editor) the one in config.js */
 function siteProject(){
@@ -3123,7 +3196,9 @@ async function siteFetch(){
     siteShare();if(changed)sitePaint();
   }catch(e){} /* no internet or no website yet: keep the last copy */
 }
-function startSiteTheme(){siteFetch();setTimeout(siteShare,6000);setInterval(siteFetch,30*60*1000);addEventListener('online',siteFetch)}
+function startSiteTheme(){
+  $('#nightBtn').addEventListener('click',nightToggle);setInterval(nightTick,20000);
+  siteFetch();setTimeout(()=>{siteShare();syncBrand()},6000);setInterval(siteFetch,30*60*1000);addEventListener('online',siteFetch)}
 /* ---------- camera ---------- */
 let stream=null;
 /* The camera runs only while it is needed: from the moment a guest starts until the camera screen is done,
@@ -4197,7 +4272,7 @@ function renderDrivers(){
   el.innerHTML=DRIVERS.length?driverGroups().map(g=>{const d=g.use.d,
       chip=d.installed?`<span class="chip2 ok">Installed${d.installedVersion&&d.installedVersion!=='installed'?' · '+esc(d.installedVersion):''}</span>`:'<span class="chip2 warn">Not installed</span>',
       models=(d.models||[]).slice(0,4).join(', '),
-      note=d.available?`<span class="hint">Not on this laptop yet: download it from DNP's own website (about ${esc(d.mb)} MB), then tap Install.</span>`:d.warn?`<span class="hint" style="color:#ffcf6b">${esc(d.warn)}</span>`:g.others.length?`<span class="hint">A package for another Windows version is also in the folder; it isn't needed on this computer.</span>`:'';
+      note=d.available?`<span class="hint">Not on this laptop yet: download it from DNP's own website (about ${esc(d.mb)} MB), then tap Install.</span>`:d.warn?`<span class="hint" style="color:var(--warn,#ffcf6b)">${esc(d.warn)}</span>`:g.others.length?`<span class="hint">A package for another Windows version is also in the folder; it isn't needed on this computer.</span>`:'';
     return `<div class="drv"><div class="drvt"><div class="drvh"><b>${esc(g.title)}</b>${chip}</div><span class="hint">Driver ${esc(d.version||'?')}${models?' · works with '+esc(models):''}</span>${note}</div><button data-drv="${g.use.i}" ${d.warn?'disabled':''}>${d.available?'Get driver from DNP':d.installed?'Repair / update':'Install'}</button></div>`}).join(''):'<p class="hint">No drivers found in the drivers folder.</p>';
   /* DNP printers the booth supports but whose driver isn't bundled (DNP lists no DS620 driver for Windows 11) */
   if(!DRIVERS.some(d=>/620/.test(d.name+' '+(d.models||[]).join(' '))))el.insertAdjacentHTML('beforeend',`<div class="drv"><div class="drvt"><div class="drvh"><b>DNP DS620 / DS620A</b><span class="chip2">Driver not included</span></div><span class="hint">Supported by the booth, but DNP's driver is for Windows 7, 8 and 10 only. When you get the printer, put its driver folder (the one with the .inf file) in the <b>drivers</b> folder, then tap Refresh printers.</span></div><button disabled>Not included</button></div>`);
@@ -4478,7 +4553,7 @@ const wifiEsc=s=>String(s).replace(/([\\;,:"])/g,'\\$1');
 const wifiString=()=>S.wifiSec==='nopass'?`WIFI:T:nopass;S:${wifiEsc(S.wifiName)};;`:`WIFI:T:WPA;S:${wifiEsc(S.wifiName)};P:${wifiEsc(S.wifiPass)};;`;
 let brandT;
 function syncBrand(){if(!SERVER)return;clearTimeout(brandT);brandT=setTimeout(()=>{fetch('/api/brand',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({eventName:S.eventName,eventSub:S.eventSub,accent:look().accent})}).catch(()=>{})},400)}
+  body:JSON.stringify({eventName:S.eventName,eventSub:S.eventSub,accent:look().accent,site:siteBrand()})}).catch(()=>{})},400)}
 async function upload(it){
   if(!SERVER)return null;
   try{let id=null;
@@ -4524,11 +4599,11 @@ async function renderCloud(){
   const parts=[];
   if(!c)parts.push('Enter your Supabase project URL and publishable key, then tap <b>Test connection</b>.');
   else parts.push(`Photos go to <b>${esc(c.bucket)}/${esc(cloudFolder())}/</b>.`);
-  if(c&&!viewerBase()&&(S.modes.scribble||S.livePhoto||S.photoGif))parts.push('<span style="color:#ffcf6b">⚠ No guest page address yet, so each QR opens only the main picture: the scribble video, live photo and GIF are uploaded but guests can\'t reach them. Set up the guest page (README: "One QR for the photo, live photo, GIF and video").</span>');
+  if(c&&!viewerBase()&&(S.modes.scribble||S.livePhoto||S.photoGif))parts.push('<span style="color:var(--warn,#ffcf6b)">⚠ No guest page address yet, so each QR opens only the main picture: the scribble video, live photo and GIF are uploaded but guests can\'t reach them. Set up the guest page (README: "One QR for the photo, live photo, GIF and video").</span>');
   if(n)parts.push(`<b>${n}</b> photo${n===1?' is':'s are'} waiting to upload.`);
-  if(lastCloudErr)parts.push(`<span style="color:#ff9b9b">${esc(lastCloudErr)}</span>`);
+  if(lastCloudErr)parts.push(`<span style="color:var(--bad,#ff9b9b)">${esc(lastCloudErr)}</span>`);
   if(SERVER)parts.push(`Copies are also saved on this laptop in <b>${esc(SERVER.dir)}</b>.`);
-  if(DBV.block)parts.unshift(`<span style="color:#ffcf6b">⚠ ${DB_MSG[DBV.block]}</span>`);
+  if(DBV.block)parts.unshift(`<span style="color:var(--warn,#ffcf6b)">⚠ ${DB_MSG[DBV.block]}</span>`);
   el.className='srv'+(c&&!lastCloudErr&&!DBV.block?' on':'');el.innerHTML=parts.join('<br>');
   dbCheck();
   if(!cloudTestUrl)$('#testQr').innerHTML='';
@@ -4684,14 +4759,14 @@ function renderUpdates(){
     :`<br>This copy can't update itself. To get updates in the booth, download the app from the Le Petique website (or clone it with Git). Your settings and photos stay.`;
   else if(u&&u.state==='updating')t+=u.source==='web'?'<br>Downloading the new version… The booth keeps working.':'<br>Updating… this takes a minute. The booth keeps working.';
   else if(u&&u.state==='ready'){t+=`<br><b>Version ${esc(u.latest)} is ready.</b> Restart the booth to finish.`;rs.hidden=false}
-  else if(updAvailable(u)){t+=`<br><span style="color:#ffcf6b">⚠ Update available${u.latest&&u.latest!==LPV.app?`: version ${esc(u.latest)}`:''}.</span>`;
+  else if(updAvailable(u)){t+=`<br><span style="color:var(--warn,#ffcf6b)">⚠ Update available${u.latest&&u.latest!==LPV.app?`: version ${esc(u.latest)}`:''}.</span>`;
     if(u.notes)t+=`<br><small>What's new: ${esc(u.notes)}</small>`;
     if(u.dirty||u.ahead>0)t+=' This copy has its own changes, so update it by hand: git pull, then run source\\build.ps1.';else go.hidden=false}
   else if(u&&u.checking)t+='<br>Checking for updates…';
   else if(u&&u.checked&&!u.error)t+=' · up to date';
-  if(u&&u.error)t+=`<br><span style="color:#ff9b9b">${esc(u.error)}</span>${u.log?`<br><small>${esc(u.log)}</small>`:''}`;
+  if(u&&u.error)t+=`<br><span style="color:var(--bad,#ff9b9b)">${esc(u.error)}</span>${u.log?`<br><small>${esc(u.log)}</small>`:''}`;
   el.innerHTML=t;go.disabled=rs.disabled=busy;
-  const d=$('#updDb');d.hidden=!DBV.block;d.innerHTML=DBV.block?`<span style="color:#ffcf6b">⚠ ${DB_MSG[DBV.block]}</span>`:'';
+  const d=$('#updDb');d.hidden=!DBV.block;d.innerHTML=DBV.block?`<span style="color:var(--warn,#ffcf6b)">⚠ ${DB_MSG[DBV.block]}</span>`:'';
 }
 $('#updCheck').addEventListener('click',()=>{loadUpdates(true);dbCheck(true)});
 $('#updGo').addEventListener('click',async()=>{if(!busy&&await updPost('/api/update'))loadUpdates()});
@@ -4715,7 +4790,7 @@ function renderScribSize(){const el=$('#scribbleSize');if(!el)return;const s=Mat
 function fillForm(){
   $$('#admin [data-k]').forEach(el=>{const v=S[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v});renderScribSize();syncLockFields();
   $('#autoPrintChk').checked=!!S.ui.share.autoPrint;$('#printBtnChk').checked=S.ui.share.btn.print!==false; /* both live here only: Customise booth screens → Results just points to this tab */
-  renderFontList();ftSel=FILTERS[ftSel]?ftSel:'none';renderFilterMgr();applyLive($('#ftPrev'),ftSel);syncModeOptions();renderEvents();
+  renderNight();renderFontList();ftSel=FILTERS[ftSel]?ftSel:'none';renderFilterMgr();applyLive($('#ftPrev'),ftSel);syncModeOptions();renderEvents();
   $('#modeChecks').innerHTML=MODE_ORDER.map(m=>`<label class="chk"><input type="checkbox" data-mode="${m}" ${S.modes[m]?'checked':''}> ${MODES[m].t}</label>`).join('');
   const r=$('#resetBtn');delete r.dataset.armed;r.textContent='Reset settings';renderDelivery();renderPrinting();$('#camInfo').textContent=camInfoText();
 }
@@ -4729,7 +4804,9 @@ $('#admin').addEventListener('input',e=>{const el=e.target;
     if(k==='pin'){v=v.replace(/\D/g,'').slice(0,8);if(v!==el.value)el.value=v; /* numbers only: the lock screen has only a number pad */
       if(v.length<4){$('#lockHint').textContent='A PIN needs 4 to 8 numbers. The old PIN stays until then.';return}}
     if(k==='password'&&v.length<4&&S.lockType==='password'){S.password='';saveSettings();syncPin();syncLockFields();return}
+    if(/^night(From|To)$/.test(k)&&!HHMM.test(v))return; /* half-typed or empty: the last good time stays */
     S[k]=v;saveSettings();applyTheme();
+    if(/^(night|nightFrom|nightTo|siteColors)$/.test(k))nightChanged();
     if(/^(eventName|eventSub|accent)$/.test(k))syncBrand();
     if(k==='eventName'){clearTimeout(useT);useT=setTimeout(trackEventUse,2000)}
     if(/^(pin|password|lockType)$/.test(k)){syncPin();syncLockFields()}

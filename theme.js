@@ -21,18 +21,20 @@
     if(contrast(c.soft,c.bg)<3)c.soft=c.ink;
     c.onaccent=on(c.accent);return c;
   }
-  /* the website row (site_get) → a theme, or null when there is no website theme to follow */
+  /* the website row (site_get) → a theme. A site that was never published shows its built-in colours (starter() in site.js),
+     so a real row without v2 gives those. An empty or unreadable row means "not known": null, keep the page's own look. */
   function parse(row){
-    var v=obj(obj(row).v2);if(!v.theme&&!v.dark)return null;
+    row=obj(row);if(!Object.keys(row).length)return null;
+    var v=obj(row.v2);
     var T=obj(v.theme),D=obj(v.dark);
     return{light:colours(T.colors,PALETTE),dark:colours(D.colors,DARK),head:font(T.headFont),body:font(T.bodyFont),darkOn:D.on!==false,darkDef:D.def==='dark'||D.def==='device'?D.def:'light'};
   }
   /* just what parse() reads, to keep a copy of: no words, links or keys */
   function slim(row){var v=obj(obj(row).v2),T=obj(v.theme),D=obj(v.dark);
-    return v.theme||v.dark?{v2:{theme:{colors:T.colors,headFont:T.headFont,bodyFont:T.bodyFont},dark:{on:D.on,def:D.def,colors:D.colors}}}:{}}
+    return{v2:{theme:{colors:T.colors,headFont:T.headFont,bodyFont:T.bodyFont},dark:{on:D.on,def:D.def,colors:D.colors}}}}
   function fetchRow(url,key){
     var h={apikey:key,'Content-Type':'application/json'};if(/^eyJ/.test(key))h.Authorization='Bearer '+key;
-    return fetch(String(url).replace(/\/+$/,'')+'/rest/v1/rpc/site_get',{method:'POST',headers:h,body:'{}'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+    return fetch(String(url).replace(/\/+$/,'')+'/rest/v1/rpc/site_get',{method:'POST',headers:h,body:'{}'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('no website');return j});
   }
   /* light or dark, chosen the same way as on the website */
   function mode(t){
@@ -51,10 +53,10 @@
       function set(c,dark){var s=dark?c.band:mix(c.bg,'#ffffff',.55),m=contrast(c.soft,s)<3?c.ink:c.soft;
         return vars({bg:c.bg,surface:s,line:c.line,grid:mix(c.line,s,.5),text:c.ink,text2:m,muted:m,accent:c.accent,'on-accent':c.onaccent})}
       return':root{'+set(t.light,false)+'}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){'+set(t.dark,true)+'}}:root[data-theme="dark"]{'+set(t.dark,true)+'}'+
-        'body{font-family:'+fam(t.body)+'}.bar h1 span,.bar h1 span[style]{color:var(--text2)!important}'},
+        'body{font-family:'+fam(t.body)+'}'+(t.head===t.body?'':'h1,h2{font-family:'+fam(t.head)+'}')+'h1 span,h1 span[style]{color:var(--text2)!important}'},
     siteeditor:function(t){var m=mode(t),c=t[m],dark=m==='dark',panel=mix(c.bg,c.band,.5),soft=contrast(c.soft,c.band)<3?c.ink:c.soft;
       return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,panel:panel,panel2:dark?c.band:mix(c.bg,'#ffffff',.6),ink:c.ink,mute:soft,line:c.line,bad:dark?'#ff9d94':'#a3261f',good:dark?'#8fd9a3':'#1e6b35'})+'}'+
-        'button.go{color:var(--on-a)}'}
+        'button.go{color:var(--on-a)}html,body{font-family:'+fam(t.body)+'}.stage{background:'+mix(c.line,c.bg,.35)+'}'}
   };
   function paint(page,t){
     if(!t||!PAGES[page])return false;
@@ -76,6 +78,7 @@
       get=fetch('/api/sitetheme').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
     if(!get)return;
     get.then(function(row){
+      if(!Object.keys(obj(row)).length&&page==='analytics'&&!cfg.url)return; /* the booth has no copy yet */
       var s=slim(row),t=parse(s);
       try{localStorage.setItem('lp.theme',JSON.stringify(s))}catch(e){}
       if(!paint(page,t)){var st=document.getElementById('lp-sitetheme');if(st)st.remove()}
