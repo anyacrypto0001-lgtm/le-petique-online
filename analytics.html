@@ -78,10 +78,26 @@ dialog label{display:grid;gap:3px;font-size:13px;color:var(--text2)}
 .hint{font-size:13px;color:var(--muted)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 [hidden]{display:none!important}
+body:not(.mgr) .mgronly{display:none!important}
 body.mgr .own{display:none!important}   /* managers only look: owner-only controls are hidden (the database refuses them too) */
 body.mgr tr.clk{cursor:default}
 body.mgr tr.clk:hover td{background:none}
 .who{font-size:13px;color:var(--muted);white-space:nowrap}
+.brandh{display:flex;align-items:center;gap:8px}
+.lplogo{display:inline-flex;align-items:center}.lplogo img{height:26px;width:auto;display:block}.lplogo i{display:none;font:italic 600 20px/1 "Playfair Display",Georgia,serif;letter-spacing:.3px}
+.lplogo .lg-d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lplogo .lg-l{display:none}:root:not([data-theme="light"]) .lplogo .lg-d{display:block}}
+:root[data-theme="dark"] .lplogo .lg-l{display:none}:root[data-theme="dark"] .lplogo .lg-d{display:block}
+.lplogo.nologo img{display:none!important}.lplogo.nologo i{display:inline}
+.login .lplogo img{height:34px}
+.menu{position:relative}
+.menu>div{position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:2px;min-width:240px;z-index:30;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.menu>div[hidden]{display:none}
+.menu>div a,.menu>div button{display:block;text-align:left;border:0;background:none;color:var(--text);text-decoration:none;padding:9px 10px;border-radius:6px;min-height:0;width:100%}
+.menu>div a small{display:block;font-size:12px;color:var(--muted)}
+.menu>div a:hover,.menu>div button:hover,.menu>div a:focus-visible,.menu>div button:focus-visible{background:var(--bg)}
+.menu>div .who{display:block;padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px;white-space:normal}
+@media (max-width:600px){.menu>div{position:fixed;left:12px;right:12px;min-width:0}} /* placed under the button by moreOpen(): on a phone the button may sit anywhere in the wrapped bar */
 @media (max-width:560px){.cards{grid-template-columns:1fr}.kpi .v{font-size:26px}.two{grid-template-columns:1fr}}
 </style>
 </head>
@@ -89,7 +105,7 @@ body.mgr tr.clk:hover td{background:none}
 
 <div id="loginView" class="login" hidden>
   <div class="card">
-    <h1>Booth <span style="color:var(--accent)">Analytics</span></h1>
+    <h1 class="brandh"><span class="lplogo"><img class="lg-l" src="logo.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span> <span style="color:var(--accent)">Analytics</span></h1>
     <p class="hint" id="loginHint">Enter the staff PIN or password from the booth settings.</p>
     <form id="loginForm">
       <div id="cloudFields" hidden>
@@ -124,7 +140,7 @@ body.mgr tr.clk:hover td{background:none}
 <div id="appView" hidden>
 <header class="top"><div class="wrap">
   <div class="bar">
-    <h1>Booth <span>Analytics</span></h1>
+    <h1 class="brandh"><span class="lplogo"><img class="lg-l" src="logo.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span> <span>Analytics</span></h1>
     <select id="fBooth" aria-label="Booth" hidden></select>
     <select id="fEvent" aria-label="Event"></select>
     <select id="fRange" aria-label="Date range">
@@ -132,12 +148,15 @@ body.mgr tr.clk:hover td{background:none}
       <option value="30">Last 30 days</option><option value="month">This month</option><option value="custom">Custom…</option>
     </select>
     <span id="fCustom" hidden><input type="date" id="fFrom" aria-label="From"> – <input type="date" id="fTo" aria-label="To"></span>
-    <a id="lnkDesign" href="editor.html" hidden title="Edit print templates and booth screens online" style="text-decoration:none"><button type="button">Design editor</button></a>
-    <a id="lnkSite" class="own" href="site-editor.html" hidden title="Edit the public website" style="text-decoration:none"><button type="button">Website editor</button></a>
-    <span class="who" id="who" hidden></span>
     <button id="btnRefresh" title="Reload the figures">Refresh</button>
-    <button id="btnOut" title="Sign out" hidden>Sign out</button>
-    <button id="btnTheme" title="Switch light and dark">◐</button>
+    <button id="btnTheme" title="Switch light and dark" aria-label="Switch light and dark">◐</button>
+    <span class="menu" id="moreWrap" hidden><button id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="more">More ▾</button>
+      <div id="more" hidden>
+        <a id="lnkDesign" href="editor.html" hidden>Design editor<small>Print templates and booth screens</small></a>
+        <a id="lnkSite" class="own" href="site-editor.html" hidden>Website editor<small>Your public website</small></a>
+        <button id="btnOut" hidden>Sign out</button>
+        <span class="who" id="who" hidden></span>
+      </div></span>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="over" aria-selected="true">Overview</button>
@@ -183,11 +202,18 @@ const isOwner=()=>MODE==='local'||ROLE==='owner'; /* the laptop page is the owne
 try{CFG=JSON.parse(store.get('an.cfg')||'{}')||{}}catch(e){CFG={}}
 /* config.js next to this page (uploaded once by the owner) holds the project address and public key, so nobody has to type them */
 if(!(CFG.url&&CFG.key)&&window.LP_SITE&&/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url||'')&&LP_SITE.key)CFG={url:LP_SITE.url,key:LP_SITE.key};
-let CUR=store.get('an.cur');if(CUR==null)CUR='$';
+/* currency: shared by everyone, kept as a hidden entry in the events list (id '_prefs'), so no database change is needed.
+   Until an owner picks one, pesos (or what this device used before). */
+const PREFS_ID='_prefs',CURS=[['₱','Philippine peso (₱)'],['$','Dollar ($)'],['€','Euro (€)'],['£','Pound (£)'],['¥','Yen (¥)']];
+const CUR_NAMES={'₱':'pesos','$':'dollars','€':'euros','£':'pounds','¥':'yen'};
+const cleanCur=c=>String(c||'').replace(/[<>&"'`\s]/g,'').slice(0,4); /* money() goes into the page as it is, and the sign is shared with everyone */
+let PREFS={},CUR='₱'; /* the old per-device choice (an.cur) is no longer read: one currency for everyone */
+const curName=()=>CUR_NAMES[CUR]||CUR;
 
 /* ---------- formatting ---------- */
 const nf=new Intl.NumberFormat();
 const money=n=>{const v=Math.round(Math.abs(n||0)*100)/100;return(n<0&&v?'-':'')+CUR+v.toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
+const sayMoney=n=>{const v=Math.round(Math.abs(n||0)*100)/100;return(n<0&&v?'minus ':'')+v.toLocaleString()+' '+curName()}; /* what a screen reader says: "1,500 pesos" */
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
 function dur(s){if(s==null||isNaN(s))return '–';s=Math.round(s);const m=Math.floor(s/60);return m?m+'m '+String(s%60).padStart(2,'0')+'s':s+'s'}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -245,12 +271,22 @@ async function loadData(){
   }else{
     const[j]=await Promise.all([rpc('stats_read'),loadBooths()]);DATA={events:j.events||[],jobs:j.jobs||[]};
   }
+  const p=DATA.jobs.find(x=>x&&x.id===PREFS_ID);PREFS=p||{};
+  DATA.jobs=DATA.jobs.filter(x=>x&&x.id!==PREFS_ID); /* never shown as an event */
+  if(cleanCur(PREFS.currency))CUR=cleanCur(PREFS.currency);
   ALL=build(DATA.events);
 }
 async function saveJobs(list){
   DATA.jobs=list;
-  if(MODE==='local'){const r=await fetch('/api/stats/jobs',{method:'POST',headers:{'X-Pin':encodeURIComponent(PIN),'Content-Type':'application/json'},body:JSON.stringify(list)});if(!r.ok)throw new Error('Could not save')}
-  else await rpc('jobs_save',{p_jobs:list});
+  const all=PREFS.currency?list.concat([Object.assign({},PREFS,{id:PREFS_ID})]):list;
+  if(MODE==='local'){const r=await fetch('/api/stats/jobs',{method:'POST',headers:{'X-Pin':encodeURIComponent(PIN),'Content-Type':'application/json'},body:JSON.stringify(all)});if(!r.ok)throw new Error('Could not save')}
+  else await rpc('jobs_save',{p_jobs:all});
+}
+async function setCurrency(c){
+  c=cleanCur(c);if(!c||c===CUR)return;
+  const old=CUR;CUR=c;PREFS=Object.assign({},PREFS,{currency:c});renderOver();renderMoney();renderCmp();
+  try{await saveJobs(DATA.jobs);const m=$('#curMsg');if(m)m.textContent='Saved for everyone.'}
+  catch(e){CUR=old;PREFS.currency=old;renderOver();renderMoney();renderCmp();const m=$('#curMsg');if(m)m.textContent='Could not save the currency: '+niceErr(e)}
 }
 
 /* ---------- turning raw records into sessions ---------- */
@@ -403,7 +439,7 @@ function monthChart(jobs){
   const table=`<details><summary>Show as table</summary><div class="scroll"><table><tr><th>Month</th><th>Income</th><th>Costs</th><th>Profit</th></tr>${ms.map(m=>`<tr><td>${m}</td><td>${money(by[m].rev)}</td><td>${money(by[m].cost)}</td><td>${money(by[m].profit)}</td></tr>`).join('')}</table></div></details>`;
   return `<div class="legend"><span><i style="background:var(--s1)"></i>Income</span><span><i style="background:var(--s2)"></i>Costs</span></div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Income and costs by month">${g}${b}</svg>`+table;
 }
-const kpi=(l,v,s,cls)=>`<div class="card kpi"><div class="l">${esc(l)}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||'&nbsp;'}</div></div>`;
+const kpi=(l,v,s,cls,say)=>`<div class="card kpi"><div class="l">${esc(l)}</div><div class="v ${cls||''}"${say?` aria-label="${esc(say)}"`:''}>${v}</div><div class="s">${s||'&nbsp;'}</div></div>`;
 
 /* ---------- tabs ---------- */
 function renderOver(){
@@ -418,10 +454,10 @@ function renderOver(){
   if(jobs.length){
     h+='<div class="grid" style="margin-top:12px">';
     const nSes=jobs.filter(isSessionJob).length;
-    h+=kpi('Income',money(rev),`${jobs.length} event${jobs.length===1?'':'s'}${nSes?` · ${nSes} session-based`:''}`);
-    h+=kpi('Costs',money(cost));
-    h+=kpi('Profit',money(rev-cost),'',rev-cost<0?'bad':'');
-    h+=kpi('Still owed',money(owed),owed>0?'<span class="warn">⚠ unpaid balance</span>':'all paid',owed>0?'warn':'');
+    h+=kpi('Income',money(rev),`${jobs.length} event${jobs.length===1?'':'s'}${nSes?` · ${nSes} session-based`:''}`,'',sayMoney(rev));
+    h+=kpi('Costs',money(cost),'','',sayMoney(cost));
+    h+=kpi('Profit',money(rev-cost),'',rev-cost<0?'bad':'',sayMoney(rev-cost));
+    h+=kpi('Still owed',money(owed),owed>0?'<span class="warn">⚠ unpaid balance</span>':'all paid',owed>0?'warn':'',sayMoney(owed));
     h+='</div>';
   }else h+='<p class="hint" style="margin:12px 0 0">Add your events and prices under <b>Events &amp; money</b> to see income, costs and profit here.</p>';
   h+='<div class="cards">';
@@ -444,9 +480,15 @@ function renderOver(){
 function badge(st){
   return st==='paid'?'<span class="badge good">✓ Paid</span>':st==='deposit'?'<span class="badge warn">◐ Deposit in</span>':st==='unpaid'?'<span class="badge bad">⚠ Unpaid</span>':'<span class="badge" style="color:var(--muted)">–</span>';
 }
+function curPicker(){
+  const known=CURS.some(c=>c[0]===CUR);
+  return `<span class="own"><label class="hint">Currency <select id="curSel">${CURS.map(([c,n])=>`<option value="${esc(c)}"${c===CUR?' selected':''}>${esc(n)}</option>`).join('')}<option value="other"${known?'':' selected'}>Other…</option></select></label>
+    <input type="text" id="curIn" value="${known?'':esc(CUR)}" maxlength="4" style="width:64px" aria-label="Your currency sign" placeholder="e.g. RM"${known?' hidden':''}> <span id="curMsg" class="hint" role="status"></span></span>
+    <span class="hint mgronly">Amounts are in ${esc(curName())} (${esc(CUR)}).</span>`;
+}
 function renderMoney(){
   const el=$('#tab-money'),jobs=DATA.jobs.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  let h=`<div class="toolbar"><button class="primary own" id="addJob">+ Add an event</button><label class="hint">Currency <input type="text" id="curIn" value="${esc(CUR)}" maxlength="4" style="width:64px"></label>
+  let h=`<div class="toolbar"><button class="primary own" id="addJob">+ Add an event</button>${curPicker()}
     <span class="hint">Private event: package price + add-ons + prints beyond the included ones × print price. Session-based: sessions × price per session + extra prints × print price. Costs = prints × media cost + your other costs.</span></div>`;
   if(!jobs.length)h+='<div class="card"><p class="empty">No events yet. Add one, then type the same name as the booth\'s event name so prints are counted automatically.</p></div>';
   else{
@@ -469,9 +511,9 @@ function renderCmp(){
   }).filter(r=>r.S.n||r.c);
   if(!rows.length){el.innerHTML='<div class="card"><p class="empty">No events to compare in this date range.</p></div>';return}
   const best=(k)=>Math.max(...rows.map(r=>k(r)||0));
-  let h='<div class="card"><h2>Events side by side</h2><p class="sub">Uses the date range above; money is each event in full</p><div class="scroll"><table><tr><th>Event</th><th>Sessions</th><th>Finished</th><th>Avg session</th><th>Prints</th><th>Income</th><th>Profit</th></tr>';
-  h+=rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.S.n}</td><td>${pct(r.S.done,r.S.n)}</td><td>${dur(r.S.avgTotal)}</td><td>${r.S.prints}</td><td>${r.c?money(r.c.rev):'–'}</td><td class="${r.c&&r.c.profit<0?'bad':''}">${r.c?money(r.c.profit):'–'}</td></tr>`).join('');
-  h+='</table></div></div><div class="cards">';
+  let h='<div class="card"><h2>Events side by side</h2><p class="sub">Uses the date range above; money is each event in full</p><div class="scroll"><table><tr><th>Event</th><th>Sessions</th><th>Finished</th><th>Avg session</th><th>Prints</th><th>Income</th><th>Profit</th><th class="own"></th></tr>';
+  h+=rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.S.n}</td><td>${pct(r.S.done,r.S.n)}</td><td>${dur(r.S.avgTotal)}</td><td>${r.S.prints}</td><td>${r.c?money(r.c.rev):'–'}</td><td class="${r.c&&r.c.profit<0?'bad':''}">${r.c?money(r.c.profit):'–'}</td><td class="own"><button class="link bad" data-rmev="${esc(r.n)}" aria-label="Remove ${esc(r.n)}">Remove</button></td></tr>`).join('');
+  h+='</table></div><p class="hint own" id="cmpMsg" role="status" style="margin:8px 0 0">Remove takes an event out of the analytics. The booth\'s photos are never touched.</p></div><div class="cards">';
   h+=`<div class="card"><h2>Sessions</h2><p class="sub">Per event</p>${bars(rows.map(r=>[r.n,r.S.n]).sort((a,b)=>b[1]-a[1]))}</div>`;
   h+=`<div class="card"><h2>Prints</h2><p class="sub">Per event</p>${bars(rows.map(r=>[r.n,r.S.prints]).sort((a,b)=>b[1]-a[1]))}</div>`;
   if(rows.some(r=>r.c))h+=`<div class="card"><h2>Profit</h2><p class="sub">Per event</p>${bars(rows.filter(r=>r.c).map(r=>[r.n,Math.max(0,r.c.profit),r.n+': '+money(r.c.profit)]).sort((a,b)=>b[1]-a[1]),{fmt:money})}</div>`;
@@ -488,6 +530,7 @@ function render(){
   fillBooths();renderOver();renderMoney();renderCmp();renderSessions();renderBooths();phInit();
   $('#lnkDesign').hidden=MODE==='local';
   $('#lnkSite').hidden=MODE==='local';
+  $('#moreWrap').hidden=MODE==='local'; /* on the laptop nothing goes in it */
   $('#stamp').textContent='Updated '+new Date().toLocaleTimeString()+' · '+(MODE==='local'?'from the booth laptop':'from Supabase')+' · refreshes every 30 seconds';
 }
 
@@ -503,6 +546,23 @@ function renderSessions(){
     <div class="toolbar own"><button id="sesRm" ${picked.size?'':'disabled'}>Remove ${picked.size?picked.size+' selected':'selected'}</button><span id="sesMsg" class="hint"></span></div>
     <div class="scroll"><table><tr><th class="own"><input type="checkbox" id="sesAll" aria-label="Select all" ${picked.size===list.length?'checked':''}></th><th>Time</th><th>Event</th><th>Mode</th><th>Design</th><th>Prints</th><th>Status</th><th class="own"></th></tr>${
     list.slice(0,300).map(s=>`<tr><td class="own"><input type="checkbox" data-pick="${esc(s.id)}" ${picked.has(s.id)?'checked':''} aria-label="Select session"></td><td>${new Date(s.ts).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.event)}</td><td>${esc(modeName(s.mode))}</td><td>${esc(s.design||'–')}</td><td>${s.copies}</td><td>${stat[s.status]||s.status}</td><td class="own"><button class="link bad" data-rm1="${esc(s.id)}">Remove</button></td></tr>`).join('')}</table></div>${list.length>300?'<p class="hint">Showing the latest 300. Narrow the date range to see older ones.</p>':''}</div>`;
+}
+/* Compare → Remove: every record of the event (all dates, not only the range shown) and, if asked, its money entry */
+async function removeEvent(name){
+  const ses=ALL.sessions.filter(s=>sameEv(s.event,name)),job=DATA.jobs.find(j=>sameEv(j.name,name));
+  const rec=[...new Set(ses.flatMap(s=>s.ids).concat(DATA.events.filter(e=>sameEv(e.event,name)).map(e=>e.id)).filter(Boolean))];
+  const msg=t=>{const m=$('#cmpMsg');if(m)m.textContent=t};
+  if(!rec.length&&!job)return;
+  if(!confirm(`Remove "${name}" from the analytics?\n\n${ses.length} session${ses.length===1?'':'s'} (all dates) will no longer be counted. The booth's photos are never touched. This can't be undone.`))return;
+  const dropJob=!!job&&confirm(`Also delete the money details for "${name}" (price, costs, payments)?\n\nOK deletes them. Cancel keeps them in Events & money.`);
+  try{
+    for(let i=0;i<rec.length;i+=1000){const ids=rec.slice(i,i+1000);
+      if(MODE==='local'){const r=await fetch('/api/stats/remove',{method:'POST',headers:{'X-Pin':encodeURIComponent(PIN),'Content-Type':'application/json'},body:JSON.stringify({ids})});if(r.status===401)throw new Error('pin');if(!r.ok)throw new Error('HTTP '+r.status)}
+      else await rpc('stats_remove',{p_ids:ids})}
+    if(dropJob)await saveJobs(DATA.jobs.filter(j=>j!==job));
+    await loadData();if(sameEv(eventSel(),name))$('#fEvent').value='';render();
+    msg(`Removed "${name}".`+(sameEv(name,ALL.inUse)?' The booth is still using this event, so it comes back when new photos are taken.':'')+(job&&!dropJob?' Its money details are still in Events & money.':''));
+  }catch(e){if(e.message==='pin')fail(e);else msg('Could not remove: '+niceErr(e))}
 }
 async function removeSessions(ids){
   const sel=ALL.sessions.filter(s=>ids.includes(s.id));if(!sel.length)return;
@@ -792,6 +852,7 @@ document.addEventListener('click',e=>{
     if(!paths.length)$('#phMsg').textContent=`Nothing is older than ${d} days.`;else phDelete(paths,`older than ${d} days`)}
   else if(t.id==='sesRm')removeSessions([...picked]);
   else if(t.dataset&&t.dataset.rm1)removeSessions([t.dataset.rm1]);
+  else if(t.dataset&&t.dataset.rmev)removeEvent(t.dataset.rmev);
   else if(t.id==='sesAll'){const l=filtered().sessions;if(t.checked)l.forEach(s=>picked.add(s.id));else picked.clear();renderSessions()}
   else if(t.dataset&&t.dataset.pick!=null){if(t.checked)picked.add(t.dataset.pick);else picked.delete(t.dataset.pick);renderSessions()}
   else if(t.id==='pAdd'){const em=($('#pEmail').value||'').trim();if(!em){$('#pMsg').textContent='Type their email first.';return}peopleDo('staff_set',{p_email:em,p_role:$('#pRole').value},'Access given to '+em+'.')}
@@ -800,7 +861,10 @@ document.addEventListener('click',e=>{
   else if(t.closest&&t.closest('tr[data-job]')){if(isOwner())openJob(t.closest('tr[data-job]').dataset.job)}
   else if(t.id==='expRec')exportRecords();else if(t.id==='expSum')exportSummary();
 });
-document.addEventListener('input',e=>{if(e.target.id==='curIn'){CUR=e.target.value;store.set('an.cur',CUR);renderOver();renderCmp()}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='curSel'){if(e.target.value==='other'){const i=$('#curIn');i.hidden=false;i.focus()}else setCurrency(e.target.value)}
+  else if(e.target.id==='curIn')setCurrency(e.target.value); /* typed sign: saved when the box is left or Enter pressed */
+});
 document.addEventListener('change',e=>{const s=e.target;if(s.dataset&&s.dataset.prole)peopleDo('staff_set',{p_email:s.dataset.prole,p_role:s.value},'Role changed.')});
 
 function fail(e){
@@ -816,6 +880,7 @@ function showLogin(msg,showCfg){
   $('#cfgFields').hidden=cloud&&cfgOk()&&!showCfg; /* the project details are remembered: only asked the first time */
   $('#lnkDesign').hidden=!cloud;
   $('#lnkSite').hidden=!cloud;
+  $('#moreWrap').hidden=!cloud;
   $('#loginHint').textContent=cloud?'Sign in with your own email and password. Ask an owner if you don\'t have an account.':'Enter the staff PIN or password from the booth settings.';
   $('#cUrl').value=CFG.url||'';$('#cKey').value=CFG.key||'';
   $('#loginErr').textContent=msg||'';
@@ -870,6 +935,11 @@ $('#forgot').onclick=async()=>{
   try{await authCall('recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail});err.textContent='If that email has an account, a reset link is on its way.'}
   catch(er){err.textContent='Could not send it: '+niceErr(er)}
 };
+/* More ▾: the less-used links, as in the website editor */
+function moreOpen(on){$('#more').hidden=!on;if(on)$('#more').style.top=innerWidth<=600?($('#moreBtn').getBoundingClientRect().bottom+6)+'px':'';$('#moreBtn').setAttribute('aria-expanded',String(on));if(on){const f=$('#more').querySelector('a:not([hidden]),button:not([hidden])');if(f)f.focus()}}
+$('#moreBtn').addEventListener('click',e=>{e.stopPropagation();moreOpen($('#more').hidden)});
+document.addEventListener('click',e=>{if(!e.target.closest('.menu')&&!$('#more').hidden)moreOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#more').hidden){moreOpen(false);$('#moreBtn').focus()}});
 $('#btnOut').onclick=()=>{authSave(null);clearInterval(timer);document.body.classList.remove('mgr');DATA={events:[],jobs:[]};ALL=null;showLogin('Signed out.')};
 
 /* an invite or password-reset link from Supabase opens this page with the sign-in tokens in the address */

@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.6.0',db:2,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.7.0',db:2,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -296,6 +296,22 @@ body.webmode:not(.designing) .screen{pointer-events:none}
 #webBar .webbooth{font-size:13px;font-weight:700;color:var(--acctext,#ff5a7a);border:1px solid currentColor;border-radius:999px;padding:3px 10px}#webBar .webbooth:empty{display:none}
 #webBar b{margin-right:auto}#webBar .hint{margin:0;opacity:.7;font-size:13px}
 body.designing #webBar{display:none}
+/* the website's logo in the online editor: the dark-mode picture unless the staff colours are light; text if the picture is missing */
+.lplogo{display:inline-flex;align-items:center;flex:none}.lplogo img{height:24px;width:auto;display:block}
+.lplogo i{display:none;font:italic 600 19px/1 "Playfair Display",Georgia,serif;color:var(--ink)}
+.lplogo .lg-l{display:none}
+:root[data-staffmode=light] .lplogo .lg-l{display:block}:root[data-staffmode=light] .lplogo .lg-d{display:none}
+.lplogo.nologo img{display:none!important}.lplogo.nologo i{display:inline}
+.webh{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.webh .lplogo img{height:30px}
+#webBar .menu{position:relative}
+#webBar .menu>div{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;min-width:240px;z-index:40;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+#webBar .menu>div[hidden]{display:none}
+#webBar .menu>div a,#webBar .menu>div button{display:block;text-align:left;border:0;background:none;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:8px;font:inherit;font-size:15px;cursor:pointer;width:100%}
+#webBar .menu>div small{display:block;font-size:12px;color:var(--mute)}
+#webBar .menu>div a:hover,#webBar .menu>div button:hover,#webBar .menu>div a:focus-visible,#webBar .menu>div button:focus-visible{background:var(--bg)}
+#webBar .menu>div .hint{display:block;padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px;opacity:.8}
+#webBar .menu>div .hint:empty{display:none}
+@media (max-width:600px){#webBar .menu>div{position:fixed;left:12px;right:12px;min-width:0}} /* placed under the button by moreOpen() */
 .pwform{display:flex;gap:10px;margin-bottom:16px}
 .pwform input{flex:1;min-width:0;height:56px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:20px;padding:0 16px}
 .pwform button{height:56px;padding:0 20px;border-radius:16px;background:var(--accent);color:var(--accentink);font-size:18px;font-weight:700}
@@ -741,7 +757,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 </div>
 
 <div class="overlay" id="webGate" hidden>
-  <div class="pinbox webbox"><h2>Online editor</h2><p class="hint" id="webMsg">Sign in with your own email and password, the same as the online analytics.</p>
+  <div class="pinbox webbox"><h2 class="webh"><span class="lplogo"><img class="lg-l" src="logo.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span> Online editor</h2><p class="hint" id="webMsg">Sign in with your own email and password, the same as the online analytics.</p>
     <form id="webLogin">
       <label>Supabase project URL<input id="wUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://abcdefghijkl.supabase.co"></label>
       <label>Publishable key<input id="wKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_…"></label>
@@ -753,9 +769,17 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
     <div id="webPick" hidden><div class="mvchips" id="webBooths" aria-label="Booth" style="margin-bottom:12px;justify-content:center"></div><div id="webEvents"></div><button class="ghost" id="webOut">Sign out</button></div>
   </div>
 </div>
-<div id="webBar" hidden><a class="mini" id="webBack" href="analytics.html">← Analytics</a><b id="webName"></b><span id="webBooth" class="webbooth"></span><span id="webState" class="hint"></span>
+<div id="webBar" hidden><span class="lplogo"><img class="lg-l" src="logo.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span><b id="webName"></b><span id="webBooth" class="webbooth"></span><span id="webState" class="hint"></span>
   <button class="mini" id="webEd">Edit print templates</button><button class="mini" id="webDz">Customise booth screens</button>
-  <button class="go small" id="webSave">Save to booth</button><button class="mini" id="webSwitch">Other event</button></div>
+  <button class="go small" id="webSave">Save to booth</button>
+  <span class="menu"><button class="mini" id="webMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="webMore">More ▾</button>
+    <div id="webMore" hidden>
+      <a id="webBack" href="analytics.html">Analytics<small>Figures, events and money</small></a>
+      <button type="button" id="webSwitch">Other event<small>Pick another event or booth</small></button>
+      <a id="webSiteLnk" href="site-editor.html" hidden>Website editor<small>Your public website</small></a>
+      <button type="button" id="webOut2">Sign out</button>
+      <span class="hint" id="webWho"></span>
+    </div></span></div>
 <div id="toast" role="status"></div>
 <div id="printArea"><img id="printImg" alt=""></div>
 
@@ -3163,11 +3187,12 @@ function look(){
 }
 function staffTheme(){
   let st=document.getElementById('lp-stafftheme');
-  if(!siteOn()){if(st)st.remove();return}
+  if(!siteOn()){if(st)st.remove();delete document.documentElement.dataset.staffmode;return}
   if(!st){st=document.createElement('style');st.id='lp-stafftheme';document.head.appendChild(st)}
   const m=siteMode(),c=SITE[m],f=FONTS[SITE.body],light=LPTheme.contrast(c.bg,'#000000')>=LPTheme.contrast(c.bg,'#ffffff');
   const css=`.sheet,.ed,.dz,.pinbox,.camerr,#webBar,#anView{color-scheme:${m};${light?'--warn:#805000;--bad:#a3261f;--ok:#1e6b35;':''}--acctext:${LPTheme.contrast(c.accent,c.band)<4.5?c.ink:c.accent};--accent:${c.accent};--accentink:${c.onaccent};--bg:${c.bg};--panel:${c.band};--line:${c.line};--ink:${c.ink};--mute:${c.soft}${f?`;font-family:${f.fam}`:''}}`;
   if(st.textContent!==css)st.textContent=css;
+  document.documentElement.dataset.staffmode=light?'light':'dark'; /* picks the logo that shows up on these colours */
 }
 /* what the Wi-Fi guest page should look like goes to the booth's server whenever it changes */
 let brandWas='';
@@ -6227,7 +6252,9 @@ if(LP_WEB){
       return `<button class="mini webev" data-ev="${esc(e.event_id)}" data-bid="${esc(e.booth_id||'')}"><b>${esc(e.name||'Event')}</b><em>${bn?esc(bn)+' · ':''}${e.source==='web'?'edited online':'from the booth'} · ${when(e.ts)}</em></button>`}).join('');
   }
   async function showEvents(){
-    await wme();
+    const me=await wme();
+    $('#webWho').textContent=(me.email||'')+(me.role?' · '+(me.role==='owner'?'Owner':'Manager'):'');
+    $('#webSiteLnk').hidden=me.role!=='owner'; /* the website is the owner's only */
     const[list,booths]=await Promise.all([wrpc('designs_list'),wrpc('booths_list').catch(()=>[])]);
     webList=list||[];webBoothList=booths||[];
     if(!webSel){const m=location.hash.match(/booth=([a-z0-9]+)/);webSel=m?m[1]:'all'} /* the analytics page's "Edit designs" button picks the booth */
@@ -6272,6 +6299,12 @@ if(LP_WEB){
   $('#webEvents').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b)pickEvent(b.dataset.ev,b.dataset.bid)});
   $('#webBooths').addEventListener('click',e=>{const b=e.target.closest('[data-wbooth]');if(b){webSel=b.dataset.wbooth;renderPick()}});
   $('#webOut').addEventListener('click',()=>{asave(null);$('#webPick').hidden=true;$('#webLogin').hidden=false;gate('Signed out.')});
+  /* More ▾: the less-used links, as in the website editor and the analytics */
+  const moreOpen=on=>{$('#webMore').hidden=!on;if(on)$('#webMore').style.top=innerWidth<=600?($('#webMoreBtn').getBoundingClientRect().bottom+6)+'px':'';$('#webMoreBtn').setAttribute('aria-expanded',String(on));if(on){const f=$('#webMore').querySelector('a:not([hidden]),button');if(f)f.focus()}};
+  $('#webMoreBtn').addEventListener('click',e=>{e.stopPropagation();moreOpen($('#webMore').hidden)});
+  document.addEventListener('click',e=>{if(!$('#webMore').hidden&&(!e.target.closest('#webBar .menu')||e.target.closest('#webMore a,#webMore button')))moreOpen(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#webMore').hidden){moreOpen(false);$('#webMoreBtn').focus()}});
+  $('#webOut2').addEventListener('click',()=>{if(dirty&&!confirm('You have changes that are not saved to the booth. Sign out without saving?'))return;dirty=false;asave(null);$('#webPick').hidden=true;$('#webLogin').hidden=false;gate('Signed out.')});
   $('#webSwitch').addEventListener('click',async()=>{
     if(dirty&&!confirm('You have changes that are not saved to the booth. Leave without saving?'))return;
     try{await showEvents()}catch(e){gate(explain(e));$('#webPick').hidden=true;$('#webLogin').hidden=false}});
