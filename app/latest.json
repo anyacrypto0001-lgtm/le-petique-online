@@ -1,10 +1,10 @@
 {
-    "app":  "2.3.1",
+    "app":  "2.7.0",
     "db":  2,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.3.1.zip",
-    "sha256":  "3bafce527cda7dd3ec51df0923f904abdb26c804763777d6ef583d220fa7d5fe",
-    "size":  221294,
-    "date":  "2026-11-26",
-    "notes":  "DNP printer drivers can be downloaded straight from DNP in Settings \u003e Printing"
+    "file":  "LePetique-2.7.0.zip",
+    "sha256":  "4f052083d68779244d60eba59f2e723702ba41fa783353f111b68aecf5af23a5",
+    "size":  234942,
+    "date":  "2026-12-02",
+    "notes":  "Pesos in the analytics, remove events in Compare, More menus and your logo. iPhone save and Post sheet, your website\u0027s colours everywhere, night mode."
 }
