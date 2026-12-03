@@ -1,10 +1,10 @@
 {
-    "app":  "2.7.0",
-    "db":  2,
+    "app":  "2.8.0",
+    "db":  3,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.7.0.zip",
-    "sha256":  "4f052083d68779244d60eba59f2e723702ba41fa783353f111b68aecf5af23a5",
-    "size":  234942,
-    "date":  "2026-12-02",
-    "notes":  "Pesos in the analytics, remove events in Compare, More menus and your logo. iPhone save and Post sheet, your website\u0027s colours everywhere, night mode."
+    "file":  "LePetique-2.8.0.zip",
+    "sha256":  "279be3f4b0b358cce2c4a5b161c876b8c45702b8c732fd87a0a6d42c33a25337",
+    "size":  236113,
+    "date":  "2026-12-03",
+    "notes":  "Delete old booths and copies online, Download the app link, logo in the website editor, new Christmas snow. Run the latest analytics.sql in Supabase first (database version 3)."
 }
