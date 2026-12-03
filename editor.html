@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.7.0',db:2,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.0',db:3,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -283,6 +283,9 @@ body.webmode:not(.designing) .screen{pointer-events:none}
 .webbox input{height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
 .webbox .go{height:52px;border-radius:16px}
 #webEvents{display:grid;gap:10px;margin:10px 0 14px}
+.webrow{display:flex;gap:8px;align-items:stretch}.webrow .webev{flex:1;min-width:0}
+.webdel{flex:none;align-self:center;font-size:13px;padding:8px 12px;color:var(--bad,#c4302f);border-color:currentColor}
+.webdelbooth{display:block;margin:0 auto 10px;color:var(--bad,#c4302f)}.webdelbooth[hidden]{display:none}
 .webev{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;height:auto}.webev em{font-style:normal;font-size:13px;opacity:.7}
 #webBar{position:fixed;top:0;left:0;right:0;z-index:35;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:max(8px,env(safe-area-inset-top)) 14px 8px;--bg:#141014;--line:#3b2f3a;--ink:#fbf5ef;--panel:#221a22;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);font-family:var(--uifont,Outfit),system-ui,sans-serif}
 #webBar[hidden]{display:none}
@@ -766,7 +769,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
       <label>Password<input id="wPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
       <button class="go" type="submit" id="wGo">Sign in</button>
     </form>
-    <div id="webPick" hidden><div class="mvchips" id="webBooths" aria-label="Booth" style="margin-bottom:12px;justify-content:center"></div><div id="webEvents"></div><button class="ghost" id="webOut">Sign out</button></div>
+    <div id="webPick" hidden><div class="mvchips" id="webBooths" aria-label="Booth" style="margin-bottom:12px;justify-content:center"></div><div id="webEvents"></div><button class="ghost webdelbooth" id="webDelBooth" hidden></button><button class="ghost" id="webOut">Sign out</button></div>
   </div>
 </div>
 <div id="webBar" hidden><span class="lplogo"><img class="lg-l" src="logo.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" loading="lazy" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span><b id="webName"></b><span id="webBooth" class="webbooth"></span><span id="webState" class="hint"></span>
@@ -777,6 +780,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
       <a id="webBack" href="analytics.html">Analytics<small>Figures, events and money</small></a>
       <button type="button" id="webSwitch">Other event<small>Pick another event or booth</small></button>
       <a id="webSiteLnk" href="site-editor.html" hidden>Website editor<small>Your public website</small></a>
+      <a href="app/" target="_blank" rel="noopener">Download the app<small>Install the booth on another laptop</small></a>
       <button type="button" id="webOut2">Sign out</button>
       <span class="hint" id="webWho"></span>
     </div></span></div>
@@ -6236,7 +6240,7 @@ if(LP_WEB){
   const gate=(msg)=>{$('#webGate').hidden=false;$('#webBar').hidden=true;if(msg!=null)$('#webMsg').textContent=msg};
   const explain=e=>e.message==='pin'?'Please sign in again.':e.message==='login'?'Wrong email or password.':e.message==='noaccess'?'This account has not been given access yet. Ask an owner to add you.':e.message==='forbidden'?'You do not have permission for that.':e.message==='sql'?'Run the updated analytics.sql in Supabase first (it adds the sign-in functions).':(e.message||'Could not reach Supabase.');
   /* choose a booth first: each booth's events are kept apart, even if two booths have the same event */
-  let webList=[],webBoothList=[],webSel='',curBooth='';
+  let webList=[],webBoothList=[],webSel='',curBooth='',webOwner=false;
   const boothNames=()=>{const m=new Map();webBoothList.forEach(b=>m.set(b.id,{name:b.name||'Booth',online:b.ago<180}));
     webList.forEach(e=>{if(e.booth_id&&!m.has(e.booth_id))m.set(e.booth_id,{name:e.booth||'Booth',online:false})});
     const seen={};m.forEach(v=>seen[v.name]=(seen[v.name]||0)+1);m.forEach((v,id)=>{if(seen[v.name]>1)v.name+=` (${id.slice(0,4)})`});return m};
@@ -6249,10 +6253,31 @@ if(LP_WEB){
     const list=webList.filter(e=>webSel==='all'||(webSel==='none'?!e.booth_id:e.booth_id===webSel));
     gate(list.length?'Choose the event to edit.':webList.length?'This booth has no designs online yet. It sends them within a minute of being open with Online delivery.':'No designs are online yet. Open the booth with Online delivery set up (Settings → Sharing); it uploads its designs within a minute. Then reload this page.');
     $('#webEvents').innerHTML=list.map(e=>{const bn=e.booth_id&&names.get(e.booth_id)?names.get(e.booth_id).name:e.booth||'';
-      return `<button class="mini webev" data-ev="${esc(e.event_id)}" data-bid="${esc(e.booth_id||'')}"><b>${esc(e.name||'Event')}</b><em>${bn?esc(bn)+' · ':''}${e.source==='web'?'edited online':'from the booth'} · ${when(e.ts)}</em></button>`}).join('');
+      const open=`<button class="mini webev" data-ev="${esc(e.event_id)}" data-bid="${esc(e.booth_id||'')}"><b>${esc(e.name||'Event')}</b><em>${bn?esc(bn)+' · ':''}${e.source==='web'?'edited online':'from the booth'} · ${when(e.ts)}</em></button>`;
+      return webOwner?`<div class="webrow">${open}<button class="mini webdel" data-delev="${esc(e.event_id)}" data-bid="${esc(e.booth_id||'')}" aria-label="Delete the online copy of ${esc(e.name||'Event')}">Delete</button></div>`:open}).join('');
+    /* owners clear out old booths: the booth and every design it has online (photos and records stay) */
+    const del=$('#webDelBooth');del.hidden=!webOwner||webSel==='all'||!(list.length||names.has(webSel));
+    del.textContent=webSel==='none'?'Delete all copies from older booths':'Delete this booth and its designs';
+  }
+  async function delEvent(eid,bid){
+    const e=webList.find(x=>x.event_id===eid&&(x.booth_id||'')===bid),bn=bid?(boothNames().get(bid)||{}).name:'an older booth';
+    if(!confirm(`Delete the online copies of "${(e&&e.name)||'this event'}" from ${bn||'this booth'}?\n\nOnly the copies on the website go. The booth's own event isn't touched, and if that booth still has it, it uploads it again.`))return;
+    try{await wrpc('design_delete',{p_event:eid,p_booth:bid});webList=webList.filter(x=>!(x.event_id===eid&&(x.booth_id||'')===bid));renderPick();toast('Deleted')}
+    catch(er){toast('Could not delete: '+explain(er))}
+  }
+  async function delBooth(){
+    const sel=webSel,list=webList.filter(e=>sel==='none'?!e.booth_id:e.booth_id===sel),b=boothNames().get(sel),live=webBoothList.some(x=>x.id===sel&&x.ago<180);
+    const what=sel==='none'?`all ${list.length} event${list.length===1?'':'s'} from older booths (from before booths had IDs)`:`the booth "${b?b.name:'Booth'}" and its ${list.length} event${list.length===1?'':'s'} online`;
+    if(!confirm(`Delete ${what}?\n\nPhotos and analytics records stay. This can't be undone.${live?'\n\nThis booth is open right now, so it appears again within a minute.':''}`))return;
+    try{
+      if(sel==='none'){for(const e of list)await wrpc('design_delete',{p_event:e.event_id,p_booth:''})}
+      else await wrpc('booth_delete',{p_booth:sel});
+      webSel='all';await showEvents();toast('Deleted');
+    }catch(er){toast('Could not delete: '+explain(er))}
   }
   async function showEvents(){
     const me=await wme();
+    webOwner=me.role==='owner'; /* only owners delete; the database checks it too */
     $('#webWho').textContent=(me.email||'')+(me.role?' · '+(me.role==='owner'?'Owner':'Manager'):'');
     $('#webSiteLnk').hidden=me.role!=='owner'; /* the website is the owner's only */
     const[list,booths]=await Promise.all([wrpc('designs_list'),wrpc('booths_list').catch(()=>[])]);
@@ -6296,7 +6321,8 @@ if(LP_WEB){
     }catch(er){gate(explain(er));if(er.message==='noaccess')asave(null)}
     finally{$('#wGo').disabled=false}
   });
-  $('#webEvents').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b)pickEvent(b.dataset.ev,b.dataset.bid)});
+  $('#webEvents').addEventListener('click',e=>{const d=e.target.closest('[data-delev]');if(d){delEvent(d.dataset.delev,d.dataset.bid);return}const b=e.target.closest('[data-ev]');if(b)pickEvent(b.dataset.ev,b.dataset.bid)});
+  $('#webDelBooth').addEventListener('click',delBooth);
   $('#webBooths').addEventListener('click',e=>{const b=e.target.closest('[data-wbooth]');if(b){webSel=b.dataset.wbooth;renderPick()}});
   $('#webOut').addEventListener('click',()=>{asave(null);$('#webPick').hidden=true;$('#webLogin').hidden=false;gate('Signed out.')});
   /* More ▾: the less-used links, as in the website editor and the analytics */

@@ -35,6 +35,10 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink
 #app{height:100%;display:flex;flex-direction:column}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
 .bar b.t{font-size:16px;margin-right:6px}
+/* the website's logo: the dark-mode picture unless the editor's colours are light (set by the script under the bar); text if it can't load */
+.lplogo{display:inline-flex;align-items:center;flex:none}.lplogo img{height:22px;width:auto;display:block}.lplogo .lg-l{display:none}
+.lplogo.light .lg-l{display:block}.lplogo.light .lg-d{display:none}
+.lplogo i{display:none;font:italic 600 17px/1 "Playfair Display",Georgia,serif}.lplogo.nologo img{display:none!important}.lplogo.nologo i{display:inline}
 .bar select{width:auto;max-width:200px}
 .seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button:last-child{border-radius:0 8px 8px 0}
 #state{color:var(--mute);font-size:12.5px;margin-left:auto}#state.bad{color:var(--bad)}
@@ -108,7 +112,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <div id="app" hidden>
   <div class="bar">
-    <b class="t">Website editor</b>
+    <span class="lplogo" id="lpLogo"><img class="lg-l" src="logo.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><img class="lg-d" src="logo-dark.png" alt="Le Petique" onerror="this.parentNode.classList.add('nologo')"><i>le petique</i></span><b class="t">Website editor</b>
     <button class="mob edonly" data-drawer="left">☰ Panels</button>
     <select id="pageSel" aria-label="Page"></select>
     <span class="seg" role="group" aria-label="Screen size"><button data-device="desktop" aria-pressed="true">Computer</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button></span>
@@ -125,6 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button data-more="history">Earlier published versions</button>
         <a id="openSite" href="index.html" target="_blank" rel="noopener">Open the live website</a>
         <a href="analytics.html">Analytics</a>
+        <a href="app/" target="_blank" rel="noopener">Download the app<small style="display:block;font-size:12px;opacity:.75">Install the booth on another laptop</small></a>
         <button data-more="share">Download share-ready index.html</button>
         <button data-more="config">Download config.js</button>
         <button data-more="reset">Start again from the starting design</button>
@@ -148,7 +153,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="site.js"></script>
 <script>
 /* is this page right for the database the booths use? (schema_info() in analytics.sql; LP_DB is what this page was written for. web\build.ps1 checks it against version.json) */
-var LP_DB=2;
+var LP_DB=3;
 async function dbNote(CFG){
   var m='';
   try{var r=await fetch(CFG.url+'/rest/v1/rpc/schema_info',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:'{}'});
@@ -162,5 +167,11 @@ async function dbNote(CFG){
 </script>
 <script src="site-editor.js"></script>
 <script src="theme.js" data-page="siteeditor"></script>
+<script>
+/* the logo that shows up on the editor's colours: theme.js sets color-scheme on the page (light or dark, from your website) */
+(function(){var lg=document.getElementById('lpLogo');if(!lg)return;
+  function pick(){lg.classList.toggle('light',getComputedStyle(document.documentElement).colorScheme.indexOf('light')>=0)} /* no colour scheme yet: the editor's own dark colours */
+  pick();new MutationObserver(pick).observe(document.head,{childList:true,subtree:true,characterData:true})})();
+</script>
 </body>
 </html>

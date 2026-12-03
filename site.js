@@ -418,7 +418,25 @@ function decorate(season, D) {
   if (!season || !D.seasons[season].deco || reduced()) return;
   el = document.createElement('div'); el.id = 'deco'; el.className = 'deco deco-' + season; el.setAttribute('aria-hidden', 'true');
   let h = ''; for (let n = 0; n < 14; n++) { const r = k => ((n * 97 + k * 53) % 100) / 100; h += `<i style="left:${(n * 7.3 + r(1) * 5).toFixed(1)}%;width:${(12 + r(2) * 16).toFixed(0)}px;animation-duration:${(11 + r(3) * 12).toFixed(1)}s;animation-delay:-${(r(4) * 20).toFixed(1)}s">${SHAPES[SEASONS[season].shape]}</i>`; }
+  if (season === 'xmas') h = snowHtml();
   el.innerHTML = h; document.body.appendChild(el);
+}
+/* Christmas: about 30 crystal snowflakes at three depths (small, faint and slow far back; big and soft up front).
+   Each falls (on the i), sways and twinkles (on the b) and spins (on the svg), so each move stays simple. Only transform and opacity animate. */
+const FLAKE = (() => {
+  const arm = [[0, 0, 0, -10], [0, -4, -3, -7], [0, -4, 3, -7], [0, -7, -2, -9], [0, -7, 2, -9]];
+  let d = ''; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), p = (x, y) => `${(12 + x * c - y * s).toFixed(2)} ${(12 + x * s + y * c).toFixed(2)}`;
+    arm.forEach(([x1, y1, x2, y2]) => { d += `M${p(x1, y1)}L${p(x2, y2)}`; }); }
+  return `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>`;
+})();
+function snowHtml() {
+  let h = ''; for (let n = 0; n < 30; n++) {
+    const r = k => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }, z = n % 3; /* scattered, but the same on every visit */ /* z: 0 far, 1 middle, 2 near */
+    const size = [10, 17, 27][z] + r(2) * [5, 8, 10][z], fall = [24, 16, 11][z] + r(3) * [8, 6, 4][z];
+    h += `<i class="sf z${z}" style="left:${(r(1) * 98).toFixed(1)}%;width:${size.toFixed(0)}px;animation-duration:${fall.toFixed(1)}s;animation-delay:-${(r(4) * fall).toFixed(1)}s">` +
+      `<b style="animation-duration:${(3 + r(5) * 3).toFixed(1)}s,${(2 + r(6) * 3).toFixed(1)}s;animation-delay:-${(r(7) * 4).toFixed(1)}s">${FLAKE.replace('<svg', `<svg style="animation-duration:${(9 + r(8) * 10).toFixed(1)}s${n % 2 ? ';animation-direction:reverse' : ''}"`)}</b></i>`;
+  }
+  return h;
 }
 function showInit(sh) {
   const tr = sh.querySelector('.track'), n = tr.children.length, dots = [...sh.querySelectorAll('[data-dot]')]; let i = 0, paused = false;

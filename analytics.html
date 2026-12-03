@@ -154,6 +154,7 @@ body.mgr tr.clk:hover td{background:none}
       <div id="more" hidden>
         <a id="lnkDesign" href="editor.html" hidden>Design editor<small>Print templates and booth screens</small></a>
         <a id="lnkSite" class="own" href="site-editor.html" hidden>Website editor<small>Your public website</small></a>
+        <a href="app/" target="_blank" rel="noopener">Download the app<small>Install the booth on another laptop</small></a>
         <button id="btnOut" hidden>Sign out</button>
         <span class="who" id="who" hidden></span>
       </div></span>
@@ -224,7 +225,7 @@ const ymd=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return d.getFul
 /* Online, everyone has their own Supabase account. The signed-in session is kept in this browser (an.auth), and the
    online editor on the same site reads the same one, so signing in once is enough. */
 /* is this page right for the database? (schema_info() in analytics.sql; LP_DB is what this page was written for. web\build.ps1 checks it against version.json) */
-var LP_DB=2;
+var LP_DB=3;
 async function dbNote(){
   var m='';
   try{var r=await fetch(CFG.url+'/rest/v1/rpc/schema_info',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:'{}'});
@@ -798,7 +799,7 @@ function renderBooths(){
         <p class="sub"><span class="badge ${online?'good':'warn'}">${online?'Online':'Last seen '+esc(ago(b.ago))}</span> Version ${esc(b.version||'?')}${b.event?' · '+esc(b.event):''}<br><span class="hint">Booth ID ${esc(b.id)}</span></p>
         ${up.startsWith('available')?`<p class="warn">Update available: ${esc(up.slice(10))}</p>`:up.startsWith('ready')?`<p class="warn">Version ${esc(up.slice(6))} is ready: press Restart booth on the booth.</p>`:up==='updating'?'<p class="warn">Updating…</p>':''}
         <div class="toolbar"><button class="own primary" data-bupd="${esc(b.id)}" ${busy?'disabled':''}>Update app</button><button class="own" data-bset="${esc(b.id)}" ${b.settings&&Object.keys(b.settings).length?'':'disabled'}>Settings</button>
-          <a href="editor.html#booth=${esc(b.id)}" style="text-decoration:none"><button type="button">Edit designs</button></a><button class="own link" data-bforget="${esc(b.id)}">Forget</button></div>
+          <a href="editor.html#booth=${esc(b.id)}" style="text-decoration:none"><button type="button">Edit designs</button></a><button class="own link" data-bforget="${esc(b.id)}">Delete</button></div>
         ${(b.commands||[]).slice(0,3).map(cmdLine).join('')}</div>`}).join('')+'</div><p class="hint" id="boothMsg" role="status"></p>';
 }
 async function loadBooths(){if(MODE==='local')return;try{BOOTHS=await rpc('booths_list')||[]}catch(e){if(e.message==='pin')throw e;BOOTHS=null}}
@@ -834,7 +835,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(!isOwner())return;
   if(t.dataset.bupd){const b=(BOOTHS||[]).find(x=>x.id===t.dataset.bupd);if(b&&confirm(`Tell ${boothLabels().get(b.id)||'this booth'} to download the newest version? It keeps working, and starts the new version only when someone presses Restart booth on it.`))boothSend(b.id,'update',{},'Sent. Watch its progress here.')}
   else if(t.dataset.bset)openBoothSettings(t.dataset.bset);
-  else if(t.dataset.bforget){if(confirm('Remove this booth from the list? Its records and designs stay. If it is still in use, it appears again within a minute.'))(async()=>{try{await rpc('booth_forget',{p_booth:t.dataset.bforget});await loadBooths();if(BOOTH===t.dataset.bforget){BOOTH='';ALL=build(DATA.events)}render()}catch(er){const m=$('#boothMsg');if(m)m.textContent=niceErr(er)}})()}});
+  else if(t.dataset.bforget){const bb=(BOOTHS||[]).find(x=>x.id===t.dataset.bforget);if(confirm(`Delete the booth "${(bb&&bb.name)||'Booth'}" and all its designs online?\n\nPhotos and analytics records stay. This can't be undone.${bb&&bb.ago<180?'\n\nThis booth is open right now, so it appears again within a minute.':''}`))(async()=>{try{await rpc('booth_delete',{p_booth:t.dataset.bforget});await loadBooths();if(BOOTH===t.dataset.bforget){BOOTH='';ALL=build(DATA.events)}render()}catch(er){const m=$('#boothMsg');if(m)m.textContent=niceErr(er)}})()}});
 $('#fBooth').addEventListener('change',e=>{BOOTH=e.target.value;ALL=build(DATA.events);render()});
 /* while you watch the Booths tab, check on it more often than the rest */
 setInterval(()=>{if(tab==='booths'&&MODE==='cloud'&&!document.hidden&&!$('#appView').hidden&&!$('#boothDlg').open)loadBooths().then(renderBooths).catch(()=>{})},10000);

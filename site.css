@@ -167,6 +167,16 @@ footer .wrap{max-width:1160px}
 .deco-xmas i{color:#a9bccb;opacity:.7}:root[data-mode=dark] .deco-xmas i{color:#e8f1f8}
 .deco-halloween i{color:var(--ink);opacity:.28;animation-name:flit}
 .deco-valentine i{animation-name:rise-heart;top:auto;bottom:-40px}
+/* Christmas snow (site.js snowHtml): fall on the i, sway and twinkle on the b, spin on the svg; three depths */
+.deco-xmas i.sf{animation-name:sf-fall;top:-50px}
+.deco-xmas .sf b{display:block;animation-name:sf-sway,sf-twinkle;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate,normal}
+.deco-xmas .sf svg{animation:sf-spin 12s linear infinite;filter:drop-shadow(0 0 1.5px rgba(90,120,150,.55))}
+:root[data-mode=dark] .deco-xmas .sf svg{filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
+.deco-xmas .z0{opacity:.5}.deco-xmas .z1{opacity:.75}.deco-xmas .z2{opacity:.9}.deco-xmas .z2 svg{filter:blur(.6px) drop-shadow(0 0 2px rgba(90,120,150,.5))}
+@keyframes sf-fall{from{transform:translateY(0)}to{transform:translateY(calc(100vh + 100px))}}
+@keyframes sf-sway{from{transform:translateX(-22px) rotate(-25deg)}to{transform:translateX(22px) rotate(25deg)}}
+@keyframes sf-twinkle{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes sf-spin{to{transform:rotate(360deg)}}
 @keyframes fall{from{transform:translate(0,0) rotate(0)}50%{transform:translate(24px,55vh) rotate(160deg)}to{transform:translate(-8px,110vh) rotate(320deg)}}
 @keyframes flit{0%{transform:translate(0,0)}25%{transform:translate(40px,28vh)}50%{transform:translate(-30px,56vh)}75%{transform:translate(36px,84vh)}100%{transform:translate(0,112vh)}}
 @keyframes rise-heart{from{transform:translate(0,0)}50%{transform:translate(22px,-55vh)}to{transform:translate(-10px,-112vh)}}
