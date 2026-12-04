@@ -1,10 +1,10 @@
 {
-    "app":  "2.8.0",
+    "app":  "2.8.1",
     "db":  3,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.8.0.zip",
-    "sha256":  "279be3f4b0b358cce2c4a5b161c876b8c45702b8c732fd87a0a6d42c33a25337",
-    "size":  236113,
-    "date":  "2026-12-03",
-    "notes":  "Delete old booths and copies online, Download the app link, logo in the website editor, new Christmas snow. Run the latest analytics.sql in Supabase first (database version 3)."
+    "file":  "LePetique-2.8.1.zip",
+    "sha256":  "a7ae7c9fa84a363c80df5d1f2766f899bca555548d9a96bc959044ef569528fd",
+    "size":  236459,
+    "date":  "2026-12-04",
+    "notes":  "Moving to a new Supabase project: booths send their designs again and the online pages follow the new config.js. Install on every booth before switching it to the new project."
 }
