@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.8.0',db:3,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.1',db:3,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5976,6 +5976,8 @@ async function designPack(c,eid){
 }
 const designSt=()=>{if(!S.designSync||typeof S.designSync!=='object')S.designSync={};const d=S.designSync;d.webTs=d.webTs||0;d.ev=d.ev||{};
   if(d.v!==2){d.v=2;Object.values(d.ev).forEach(r=>{delete r.sig})} /* v2: designs uploaded without their pictures (a bucket that refused PNG) are sent again */
+  const c=cloudCfg(),url=c?c.url:''; /* a new Supabase project knows none of this booth's designs: send them all again, and start reading its web edits from the beginning */
+  if(url&&d.url!==url){if(d.url){d.ev={};d.webTs=0}d.url=url}
   return d};
 const boothName=()=>String(S.boothName||'').trim().slice(0,40)||'Booth';
 const designSig=eid=>hashStr(JSON.stringify(designData(eid))+'|'+boothName()+'|'+(S.boothId||''))+(eid===S.eventId?':'+designRev:'');
@@ -6204,7 +6206,10 @@ if(LP_WEB){
   let anCfg={};try{anCfg=JSON.parse(localStorage.getItem('an.cfg')||'{}')||{}}catch(e){}
   if(!S.cloudUrl&&anCfg.url)S.cloudUrl=anCfg.url;if(!S.cloudKey&&anCfg.key)S.cloudKey=anCfg.key;
   /* or from config.js next to this page (uploaded once by the owner), so nobody has to type them */
-  const site=window.LP_SITE||{};if(!S.cloudUrl&&/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(site.url||'')&&site.key){S.cloudUrl=site.url;S.cloudKey=site.key}
+  /* config.js wins over what this browser saved: after a move to a new Supabase project, the old address and sign-in are dropped */
+  const site=window.LP_SITE||{};if(/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(site.url||'')&&site.key&&(S.cloudUrl!==site.url||S.cloudKey!==site.key)){
+    if(S.cloudUrl&&S.cloudUrl!==site.url){try{localStorage.removeItem('an.auth')}catch(e){}S.cloudBucket=''}
+    S.cloudUrl=site.url;S.cloudKey=site.key}
   if(!S.cloudBucket)S.cloudBucket='pending'; /* the real bucket comes with the booth's designs */
   let dirty=false,booth='';
   document.body.classList.add('webmode');

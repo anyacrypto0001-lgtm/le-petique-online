@@ -12,7 +12,11 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 let CFG = {}, AUTH = null;
 try { CFG = JSON.parse(store.get('an.cfg') || '{}') || {}; } catch (e) { CFG = {}; }
 /* config.js next to this page (uploaded once by the owner) holds the project address and public key, so nobody has to type them */
-if (!(CFG.url && CFG.key) && window.LP_SITE && /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url || '') && LP_SITE.key) CFG = { url: LP_SITE.url, key: LP_SITE.key };
+/* and it wins over what this browser saved: after a move to a new Supabase project, the old address and sign-in are dropped */
+if (window.LP_SITE && /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url || '') && LP_SITE.key && (CFG.url !== LP_SITE.url || CFG.key !== LP_SITE.key)) {
+  if (CFG.url && CFG.url !== LP_SITE.url) store.del('an.auth');
+  CFG = { url: LP_SITE.url, key: LP_SITE.key }; store.set('an.cfg', JSON.stringify(CFG));
+}
 const AUTHKEY = 'an.auth';
 const authLoad = () => { try { const a = JSON.parse(store.get(AUTHKEY) || 'null'); return a && a.refresh ? a : null; } catch (e) { return null; } };
 const authSave = a => { AUTH = a; if (a) store.set(AUTHKEY, JSON.stringify({ access: a.access, refresh: a.refresh, exp: a.exp, email: a.email || '' })); else store.del(AUTHKEY); };

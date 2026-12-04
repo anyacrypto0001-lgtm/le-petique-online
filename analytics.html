@@ -202,7 +202,9 @@ let MODE='local',CFG={},PIN='',AUTH=null,ROLE='owner',DATA={events:[],jobs:[]},B
 const isOwner=()=>MODE==='local'||ROLE==='owner'; /* the laptop page is the owner's; online, the account's role decides */
 try{CFG=JSON.parse(store.get('an.cfg')||'{}')||{}}catch(e){CFG={}}
 /* config.js next to this page (uploaded once by the owner) holds the project address and public key, so nobody has to type them */
-if(!(CFG.url&&CFG.key)&&window.LP_SITE&&/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url||'')&&LP_SITE.key)CFG={url:LP_SITE.url,key:LP_SITE.key};
+/* config.js wins over what this browser saved: after a move to a new Supabase project, the old address and sign-in are dropped */
+if(window.LP_SITE&&/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(LP_SITE.url||'')&&LP_SITE.key&&(CFG.url!==LP_SITE.url||CFG.key!==LP_SITE.key)){
+  if(CFG.url&&CFG.url!==LP_SITE.url)store.del('an.auth');CFG={url:LP_SITE.url,key:LP_SITE.key};store.set('an.cfg',JSON.stringify(CFG))}
 /* currency: shared by everyone, kept as a hidden entry in the events list (id '_prefs'), so no database change is needed.
    Until an owner picks one, pesos (or what this device used before). */
 const PREFS_ID='_prefs',CURS=[['₱','Philippine peso (₱)'],['$','Dollar ($)'],['€','Euro (€)'],['£','Pound (£)'],['¥','Yen (¥)']];
