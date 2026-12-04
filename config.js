@@ -1,1 +1,1 @@
-window.LP_SITE = {"url":"https://qpshqipffondinwrqnkh.supabase.co","key":"sb_publishable_59yo-QyCjuV8MPgM_pZBzw_0R8R_gD9"};
+window.LP_SITE = {"key":"sb_publishable_cODXgiOFHFqf3iWApWo_aw_0TDkh-Gn","url":"https://fygpudalrylwdtjjepgp.supabase.co"};
