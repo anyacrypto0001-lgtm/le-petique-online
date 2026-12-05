@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.8.1',db:3,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.2',db:3,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -659,7 +659,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
           <label>Publishable key<input data-k="cloudKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_…"></label>
           <div class="row2"><label>Bucket name<input data-k="cloudBucket" type="text" autocomplete="off" spellcheck="false"></label><label>Event folder<input data-k="cloudFolder" type="text" autocomplete="off" spellcheck="false" id="cloudFolderIn"></label></div>
           <label>Guest page address (optional: one QR for the photo, live photo, GIF and video together)<input data-k="cloudViewer" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://yourname.github.io/photos/"></label>
-          <p class="hint">Upload the <b>guest-viewer\index.html</b> file from the Le Petique folder to a free host once (steps in the README), then paste its address here. Leave it empty and the QR opens just the main picture.</p>
+          <p class="hint">Upload the <b>p\index.html</b> file from the WebApp folder to a free host once (steps in the README), then paste its address here. Leave it empty and the QR opens just the main picture.</p>
           <div class="btnrow"><button id="cloudTest">Test connection</button><button id="cloudRetry">Upload waiting photos now</button></div>
           <p class="srv" id="cloudStatus"></p>
         </div>
@@ -2698,7 +2698,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 <script>
 {
 /* One theme everywhere: the colours and fonts chosen in the Website editor, for the other pages.
-   The guest page, analytics and website editor load this file with data-page="…"; the booth page has it built in
+   The guest page, the app's download page, analytics and website editor load this file with data-page="…"; the booth page has it built in
    (web/page.html) and uses LPTheme.parse. Without a project, internet or a website theme, every page keeps its own look.
    Upload this file next to config.js. */
 (function(){
@@ -2748,6 +2748,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   var PAGES={
     guest:function(t){var m=mode(t),c=t[m];
       return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,card:c.band,ink:c.ink,mute:c.soft,line:c.line,hf:fam(t.head),bf:fam(t.body)})+'}'},
+    /* the app's download page (made by WindowApp's release.ps1): the guest page's names, and the logo that suits light or dark
+       (the website's own choice can differ from the device's, so the page's media query alone isn't enough) */
+    download:function(t){var m=mode(t);
+      return PAGES.guest(t)+(m==='dark'?'.lp-l{display:none!important}.lp-d{display:inline!important}':'.lp-d{display:none!important}.lp-l{display:inline!important}')},
     analytics:function(t){
       function set(c,dark){var s=dark?c.band:mix(c.bg,'#ffffff',.55),m=contrast(c.soft,s)<3?c.ink:c.soft;
         return vars({bg:c.bg,surface:s,line:c.line,grid:mix(c.line,s,.5),text:c.ink,text2:m,muted:m,accent:c.accent,'on-accent':c.onaccent})}
@@ -2764,7 +2768,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     var href='https://fonts.googleapis.com/css2?'+[t.head,t.body].filter(function(f,i,a){return a.indexOf(f)===i}).map(function(f){return'family='+f.replace(/ /g,'+')}).join('&')+'&display=swap';
     var l=document.getElementById('lp-sitefont');if(!l){l=document.createElement('link');l.id='lp-sitefont';l.rel='stylesheet';document.head.appendChild(l)}
     if(l.getAttribute('href')!==href)l.href=href;
-    var meta=document.querySelector('meta[name=theme-color]');if(meta&&page==='guest')meta.content=t[mode(t)].bg;
+    var meta=document.querySelector('meta[name=theme-color]');if(meta&&(page==='guest'||page==='download'))meta.content=t[mode(t)].bg;
     return true;
   }
   function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
@@ -3125,7 +3129,7 @@ async function cacheFonts(){
   }catch(e){}
 }
 
-/* ---------- the website's theme on the booth (parsing is LPTheme, from guest-viewer/theme.js) ----------
+/* ---------- the website's theme on the booth (parsing is LPTheme, from WebApp/theme.js) ----------
    Settings and the other staff panels always take the website's colours. Guest screens take them only while the event's
    own colours are untouched. It is all worked out while drawing: nothing is written into settings or saved events, so
    switching it off, or choosing a colour for an event, brings that event's own look straight back. */
@@ -4478,7 +4482,7 @@ const cloudFolder=()=>slug(S.cloudFolder||S.eventName);
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 const cloudPublicUrl=(c,path)=>`${c.url}/storage/v1/object/public/${encodeURIComponent(c.bucket)}/${encPath(path)}`;
 function cloudHeaders(c,extra){const h=Object.assign({apikey:c.key},extra||{});if(/^eyJ/.test(c.key))h.Authorization='Bearer '+c.key;return h}
-/* the hosted guest page (guest-viewer/index.html): one link that shows every version of a session */
+/* the hosted guest page (WebApp/p/index.html): one link that shows every version of a session */
 function viewerBase(){let v=String(S.cloudViewer||'').trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;v=v.replace(/#.*$/,'');
   if(!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(v))return'';return /\.html?$/i.test(v)||/\/$/.test(v)?v:v+'/'}
 function viewerUrl(c,path,ext,extras,kind){
@@ -6061,7 +6065,7 @@ function boothIdentity(){
   if(!/^[a-z0-9]{12}$/.test(S.boothId||'')||String(S.boothKey||'').length<32){S.boothId=randomText(12);S.boothKey=randomText(40);saveSettings()}
   return{id:S.boothId,key:S.boothKey};
 }
-/* the ONLY settings the website may change (the form in guest-viewer/analytics.html shows the same list).
+/* the ONLY settings the website may change (the form in WebApp/analytics.html shows the same list).
    Never the PIN or password, online details, camera, printers, delivery or Wi-Fi. */
 const REMOTE_KEYS=[{k:'eventName',t:'text',max:60},{k:'eventSub',t:'text',max:80},
   {k:'countdown',t:'num'},{k:'gifFrames',t:'num'},{k:'boomSec',t:'num',dec:1},{k:'videoSec',t:'num'},{k:'scribbleSec',t:'num'},{k:'idle',t:'num'},
