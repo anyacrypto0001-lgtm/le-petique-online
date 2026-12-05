@@ -1,5 +1,5 @@
 /* One theme everywhere: the colours and fonts chosen in the Website editor, for the other pages.
-   The guest page, analytics and website editor load this file with data-page="…"; the booth page has it built in
+   The guest page, the app's download page, analytics and website editor load this file with data-page="…"; the booth page has it built in
    (web/page.html) and uses LPTheme.parse. Without a project, internet or a website theme, every page keeps its own look.
    Upload this file next to config.js. */
 (function(){
@@ -49,6 +49,10 @@
   var PAGES={
     guest:function(t){var m=mode(t),c=t[m];
       return':root{color-scheme:'+m+';'+vars({a:c.accent,'on-a':c.onaccent,bg:c.bg,card:c.band,ink:c.ink,mute:c.soft,line:c.line,hf:fam(t.head),bf:fam(t.body)})+'}'},
+    /* the app's download page (made by WindowApp's release.ps1): the guest page's names, and the logo that suits light or dark
+       (the website's own choice can differ from the device's, so the page's media query alone isn't enough) */
+    download:function(t){var m=mode(t);
+      return PAGES.guest(t)+(m==='dark'?'.lp-l{display:none!important}.lp-d{display:inline!important}':'.lp-d{display:none!important}.lp-l{display:inline!important}')},
     analytics:function(t){
       function set(c,dark){var s=dark?c.band:mix(c.bg,'#ffffff',.55),m=contrast(c.soft,s)<3?c.ink:c.soft;
         return vars({bg:c.bg,surface:s,line:c.line,grid:mix(c.line,s,.5),text:c.ink,text2:m,muted:m,accent:c.accent,'on-accent':c.onaccent})}
@@ -65,7 +69,7 @@
     var href='https://fonts.googleapis.com/css2?'+[t.head,t.body].filter(function(f,i,a){return a.indexOf(f)===i}).map(function(f){return'family='+f.replace(/ /g,'+')}).join('&')+'&display=swap';
     var l=document.getElementById('lp-sitefont');if(!l){l=document.createElement('link');l.id='lp-sitefont';l.rel='stylesheet';document.head.appendChild(l)}
     if(l.getAttribute('href')!==href)l.href=href;
-    var meta=document.querySelector('meta[name=theme-color]');if(meta&&page==='guest')meta.content=t[mode(t)].bg;
+    var meta=document.querySelector('meta[name=theme-color]');if(meta&&(page==='guest'||page==='download'))meta.content=t[mode(t)].bg;
     return true;
   }
   function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
