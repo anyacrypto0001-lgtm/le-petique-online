@@ -89,6 +89,26 @@
     }).catch(function(){});
   }
   window.LPTheme={parse:parse,slim:slim,fetchRow:fetchRow,mode:mode,contrast:contrast,on:on};
+  /* The app's download page is for staff: without the analytics sign-in (an.auth, a refresh token is enough) it sends
+     you to analytics to sign in. Only tidiness: the zip and latest.json stay public, because booths update from them.
+     It lives here so it changes with this file, without a new release. */
+  function staffOnly(){
+    var a=read('an.auth');if(a&&(a.refresh||a.access))return true;
+    location.replace('../analytics.html');return false;
+  }
+  /* links to the other pages, in place of the page's single "Back to the website" */
+  function downloadMenu(){
+    var h=document.querySelector('header');if(!h||document.getElementById('lp-nav'))return;
+    var st=document.createElement('style');
+    st.textContent='header{flex-wrap:wrap;gap:8px 16px}header .back{display:none!important}#lp-nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}'+
+      '#lp-nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}#lp-nav a:hover{background:var(--card)}';
+    document.head.appendChild(st);
+    var n=document.createElement('nav');n.id='lp-nav';n.setAttribute('aria-label','Other pages');
+    [['../analytics.html','Analytics'],['../editor.html','Design editor'],['../site-editor.html','Website editor'],['../','Website']].forEach(function(x){
+      var l=document.createElement('a');l.href=x[0];l.textContent=x[1];n.appendChild(l)});
+    h.appendChild(n);
+  }
   var me=document.currentScript,page=me&&me.getAttribute('data-page');
+  if(page==='download'&&staffOnly()){if(document.readyState==='loading')addEventListener('DOMContentLoaded',downloadMenu);else downloadMenu()}
   if(page){apply(page);var was=page;addEventListener('storage',function(e){if(e.key==='lp.mode')paint(was,parse(read('lp.theme')))})}
 })();
