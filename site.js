@@ -512,6 +512,8 @@ function wire() {
     const pk = e.target.closest('[data-pk]'); if (pk) { try { sessionStorage.setItem('lp.pk', pk.dataset.pk); } catch (er) {} setTimeout(fillPackage, 50); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.hidden = true; });
+  /* light or dark is one choice for all the pages (theme.js uses the same lp.mode): follow a switch made in another tab */
+  addEventListener('storage', e => { if (e.key === 'lp.mode' && CURRENT) document.documentElement.dataset.mode = modeNow(CURRENT); });
   document.addEventListener('submit', e => { if (e.target.matches('form.eq,form.nl')) { e.preventDefault(); send(e.target); } });
 }
 function fillPackage() { let p = ''; try { p = sessionStorage.getItem('lp.pk') || ''; } catch (e) {} const m = document.querySelector('form.eq textarea'); if (p && m && !m.value) { m.value = 'I am interested in the ' + p + ' package. '; try { sessionStorage.removeItem('lp.pk'); } catch (e) {} } }

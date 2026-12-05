@@ -117,6 +117,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <select id="pageSel" aria-label="Page"></select>
     <span class="seg" role="group" aria-label="Screen size"><button data-device="desktop" aria-pressed="true">Computer</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button></span>
     <button id="darkPv" aria-pressed="false" title="See the dark mode">☾</button>
+    <button id="pgMode" title="Switch light and dark for these pages (analytics, editors, guest page)" aria-label="Switch light and dark for these pages">◐</button>
     <button id="undo" class="edonly" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
     <button id="redo" class="edonly" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
     <span id="state" role="status"></span>
@@ -172,6 +173,8 @@ async function dbNote(CFG){
 (function(){var lg=document.getElementById('lpLogo');if(!lg)return;
   function pick(){lg.classList.toggle('light',getComputedStyle(document.documentElement).colorScheme.indexOf('light')>=0)} /* no colour scheme yet: the editor's own dark colours */
   pick();new MutationObserver(pick).observe(document.head,{childList:true,subtree:true,characterData:true})})();
+/* light or dark for the staff pages, shared with every other page (theme.js); ☾ next to it previews the website's dark mode */
+document.getElementById('pgMode').onclick=function(){if(window.LPTheme&&LPTheme.toggle)LPTheme.toggle()};
 </script>
 </body>
 </html>

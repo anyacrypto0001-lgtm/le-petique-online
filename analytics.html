@@ -844,8 +844,10 @@ setInterval(()=>{if(tab==='booths'&&MODE==='cloud'&&!document.hidden&&!$('#appVi
 $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 ['fEvent','fRange','fFrom','fTo'].forEach(id=>$('#'+id).addEventListener('change',render));
 $('#btnRefresh').onclick=async()=>{try{await loadData();render()}catch(e){fail(e)}};
-$('#btnTheme').onclick=()=>{const dark=matchMedia('(prefers-color-scheme:dark)').matches,cur=document.documentElement.dataset.theme||(dark?'dark':'light'),n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;store.set('an.theme',n)};
-{const t=store.get('an.theme');if(t)document.documentElement.dataset.theme=t}
+/* light or dark is one choice for every page (theme.js keeps it); without theme.js, this page alone still switches */
+$('#btnTheme').onclick=()=>{const r=document.documentElement;if(window.LPTheme&&LPTheme.toggle){LPTheme.toggle(r.dataset.theme);return}
+  const n=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark'?'light':'dark';r.dataset.theme=n;store.set('lp.mode',n)};
+{const m=store.get('lp.mode')||store.get('an.theme');if(m==='light'||m==='dark')document.documentElement.dataset.theme=m} /* straight away, before theme.js loads */
 document.addEventListener('click',e=>{
   const t=e.target;
   if(t.id==='phScan')phScan();
