@@ -53,8 +53,11 @@ body.designing #app{pointer-events:none;z-index:47;transform:translate(var(--dzx
 .brand{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(34px,calc(var(--tsize,11) * 1cqw),42cqh);line-height:1.02;margin:0 0 .18em;text-wrap:balance;color:var(--tcolor,var(--ink));overflow-wrap:anywhere}
 #aSub{font-size:clamp(18px,2.6cqw,32px);margin:0;color:var(--sub,var(--ink));opacity:.92}
 .tap{font-family:var(--btnfont,inherit);display:inline-block;margin-top:40px;padding:18px 36px;border-radius:999px;background:var(--btn,var(--accent));color:var(--btnink,#fff);font-weight:600;font-size:clamp(18px,2cqw,24px);border:2px solid var(--btn,var(--accent))}
-.tap.pulse{animation:pulse 2.2s ease-in-out infinite}.tap.outline{background:transparent;color:var(--btn,var(--accent))}.tap.text{background:none;border-color:transparent;color:var(--btnink,#fff);padding:6px 0;text-decoration:underline;text-underline-offset:6px}
+.tap.pulse{animation:pulse 2.2s ease-in-out infinite}.tap.outline{background:transparent;color:var(--btn,var(--accent))}.tap.text{background:none;border-color:transparent;color:var(--btnink,#fff);padding:6px 0;text-decoration-line:var(--ull,underline);text-decoration-style:var(--uls,solid);text-decoration-thickness:var(--ulw,auto);text-underline-offset:6px}
 @keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 0 16px color-mix(in srgb,var(--btn,var(--accent)) 22%,transparent)}}
+/* bare text has no button shape for the ring to follow, so it grows and fades a little instead */
+.tap.text.pulse{animation-name:pulsetext}
+@keyframes pulsetext{50%{transform:scale(1.06);opacity:.6}}
 .screen{background-size:cover;background-position:center}
 .gear{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;display:grid;place-items:center;opacity:.35;background:rgba(0,0,0,.3)}
 .gear:hover{opacity:.8}
@@ -3162,7 +3165,9 @@ function applyTheme(){
   $('#aSub').textContent=fillTokens(st.sub);$('#aSub').hidden=!$('#aSub').textContent;
   $('#aDate').textContent=fillTokens(st.kicker);$('#aDate').hidden=!$('#aDate').textContent;
   const lg=$('#aLogo');lg.hidden=!(st.showLogo&&assets.logo);if(!lg.hidden)lg.src=assets.logo.src;
-  const b=$('#aBtn');b.textContent=st.button||'';b.className='tap'+(st.btnStyle==='outline'?' outline':st.btnStyle==='text'?' text':'')+(st.pulse&&st.btnStyle!=='text'?' pulse':'');
+  const b=$('#aBtn');b.textContent=st.button||'';b.className='tap'+(st.btnStyle==='outline'?' outline':st.btnStyle==='text'?' text':'')+(st.pulse?' pulse':'');
+  /* the line under "Just text": style and thickness (CSS in .tap.text); unset means the old plain underline */
+  const ul=st.btnUnder||'line';b.style.setProperty('--ull',ul==='none'?'none':'underline');b.style.setProperty('--uls',{dotted:'dotted',double:'double',wavy:'wavy',dashed:'dashed'}[ul]||'solid');b.style.setProperty('--ulw',+st.btnUnderW>0?st.btnUnderW+'px':'auto');
   b.hidden=st.btnStyle==='none'||!st.button;$('#gear').style.opacity=Math.max(.05,+st.gear||.35);
   /* mode picker */
   const pk=U.pick;$('#pickTitle').textContent=pk.title;$('#pickBack').textContent=pk.back||'← Back';$('#designBack').textContent=pk.back||'← Back';
@@ -5712,6 +5717,11 @@ function dzSections(tab){
     ['Start button',[{t:'select',k:'ui.start.btnStyle',l:'Style',o:[['fill','Filled'],['outline','Outline'],['text','Just text'],['none','Hidden (tapping anywhere still starts)']]},
       {t:'text',k:'ui.start.button',l:'Button text',if:()=>S.ui.start.btnStyle!=='none'},
       {t:'color',k:'ui.start.btnColor',l:'Button colour',def:()=>S.accent,if:()=>S.ui.start.btnStyle!=='none'},{t:'color',k:'ui.start.btnInk',l:'Button text colour',def:()=>S.ui.theme.accentInk||'#ffffff',if:()=>S.ui.start.btnStyle!=='none'},
+      /* the same place the on-screen panel (tap the button) writes to, so both stay in step */
+      {t:'font',k:'ui.layout.start.items.btn.font',l:'Button font',o:[['','Same as the other buttons']].concat(allFonts),if:()=>S.ui.start.btnStyle!=='none'},
+      {t:'range',k:'ui.layout.start.items.btn.s',l:'Button size',min:.3,max:3,step:.05,u:'×',def:1,if:()=>S.ui.start.btnStyle!=='none'},
+      {t:'select',k:'ui.start.btnUnder',l:'Line under the text (Just text)',o:[['line','Plain line'],['none','No line'],['dotted','Dotted'],['dashed','Dashed'],['double','Double'],['wavy','Wavy']],if:()=>S.ui.start.btnStyle==='text'},
+      {t:'range',k:'ui.start.btnUnderW',l:'Line thickness (0 = automatic)',min:0,max:8,step:1,u:'px',if:()=>S.ui.start.btnStyle==='text'&&S.ui.start.btnUnder!=='none'},
       {t:'check',k:'ui.start.pulse',l:'Gentle pulse animation',if:()=>S.ui.start.btnStyle!=='none'}]],
     ['Staff settings button',[{t:'range',k:'ui.start.gear',l:'How visible the settings button is',min:.05,max:1,step:.05},{t:'hint',l:'It still needs the PIN, so guests can\'t change anything.'}]]];
   if(tab==='pick')return[
@@ -5769,7 +5779,7 @@ function dzField(f){
   switch(f.t){
     case 'text':return `<label${half}>${esc(f.l)}<input type="text" data-dz="${f.k}" value="${esc(v==null?'':v)}" placeholder="${esc(f.ph||'')}"></label>${f.hint?`<p class="hint">${f.hint}</p>`:''}`;
     case 'color':{const dv=typeof f.def==='function'?f.def():f.def;return `<label class="half">${esc(f.l)}<input type="color" data-dz="${f.k}" value="${esc(v||dv||'#000000')}"></label>`}
-    case 'range':return rng(esc(f.l),`data-dz="${f.k}"`,+v||0,f.min,f.max,f.step,f.u);
+    case 'range':return rng(esc(f.l),`data-dz="${f.k}"`,+v||f.def||0,f.min,f.max,f.step,f.u);
     case 'select':case 'font':return `<label${half}>${esc(f.l)}<select data-dz="${f.k}">${f.o.map(([a,b])=>`<option value="${esc(a)}" ${String(v==null?'':v)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
     case 'check':return `<label class="chk${f.half?' half':''}"><input type="checkbox" data-dz="${f.k}" ${v?'checked':''}> ${esc(f.l)}</label>`;
     case 'checks':return `<div class="row2">${f.o.map(([a,b])=>`<label class="chk"><input type="checkbox" data-dz="${f.k}.${a}" ${getP(f.k+'.'+a)!==false?'checked':''}> ${esc(b)}</label>`).join('')}</div>`;
@@ -5908,7 +5918,7 @@ $('#dzPanel').addEventListener('input',e=>{
   const out=el.closest('.rng');if(out)out.querySelector('output').textContent=Math.round(+el.value*100)/100;
   setP(k,v);if(k==='accent')syncBrand();dzChanged(el.tagName==='SELECT'||el.type==='checkbox');
 });
-$('#dzPanel').addEventListener('change',async e=>{const el=e.target;if(el.dataset.dzasset&&el.files&&el.files[0]){if(await setAsset(el.dataset.dzasset,el.files[0]))dzChanged(true)}});
+$('#dzPanel').addEventListener('change',async e=>{const el=e.target;if(el.dataset.dzasset&&el.files&&el.files[0]){const f=el.files[0];el.value='';if(await setAsset(el.dataset.dzasset,f))dzChanged(true)}});
 $('#dzPanel').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.uitheme){const t=UI_THEMES[b.dataset.uitheme];Object.assign(S.ui.theme,{bg:t.bg,panel:t.panel,ink:t.ink,mute:t.mute,accentInk:t.accentInk});S.accent=t.accent;syncBrand();return dzChanged(true)}
@@ -5928,7 +5938,9 @@ $('#dzPanel').addEventListener('input',e=>{const el=e.target,k=el.dataset.dk;if(
   d[k]=k==='lock'?el.checked:['size','w','rot','alpha','r'].includes(k)?+el.value:el.value;const out=el.closest('.rng');if(out)out.querySelector('output').textContent=Math.round(+el.value*100)/100;
   clearTimeout(DZ.t);dzTrack();DZ.t=setTimeout(saveSettings,300);renderDeco();
   if(k==='lock'||k==='mode'||k==='fmt'){const r=$(`#dzPanel [data-decosel="${d.id}"]`);if(r)r.lastChild.textContent=decoLabel(d)+(d.lock?' 🔒':'')}},true);
-$('#designer').addEventListener('change',async e=>{const el=e.target;if(el.type!=='file'||!el.files||!el.files[0])return;const f=el.files[0];el.value='';
+/* sticker pickers only: this runs before the panel's own handlers, so clearing any other picker here would lose its file */
+$('#designer').addEventListener('change',async e=>{const el=e.target;if(el.type!=='file'||!el.files||!el.files[0])return;
+  if(!el.hasAttribute('data-decopic')&&!el.dataset.decopicfor)return;const f=el.files[0];el.value='';
   if(el.hasAttribute('data-decopic')){const id=newElId();if(await setAsset('dz_'+id,f))addDeco('image',{id})}
   else if(el.dataset.decopicfor){if(await setAsset('dz_'+el.dataset.decopicfor,f))dzChanged(true)}},true);
 $('#dzPanel').addEventListener('input',e=>{const el=e.target,k=el.dataset.mvp;if(!k||!DZ.sel||DZ.sel.kind!=='mv')return;
@@ -5939,7 +5951,7 @@ $('#dzPanel').addEventListener('input',e=>{const el=e.target,k=el.dataset.mvp;if
 $('#dzPanel').addEventListener('input',e=>{const el=e.target,w=el.dataset.cardtext;if(!w||!DZ.sel||DZ.sel.kind!=='mv'||!DZ.sel.key.startsWith('card_'))return;
   const m=DZ.sel.key.slice(5);S.ui.pick[w]=S.ui.pick[w]||{};if(el.value.trim())S.ui.pick[w][m]=el.value;else delete S.ui.pick[w][m];
   clearTimeout(DZ.t);dzTrack();DZ.t=setTimeout(saveSettings,300);renderModes()},true);
-$('#dzPanel').addEventListener('change',async e=>{const el=e.target,k=el.dataset.mvpic;if(!k||!el.files||!el.files[0])return;if(await setAsset(k,el.files[0])){renderModes();dzPanel()}},true);
+$('#dzPanel').addEventListener('change',async e=>{const el=e.target,k=el.dataset.mvpic;if(!k||!el.files||!el.files[0])return;const f=el.files[0];el.value='';if(await setAsset(k,f)){renderModes();dzPanel()}},true);
 $('#designer').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='dzClearType'){Object.assign(S.ui.theme,{headInk:'',btn2Bg:'',btn2Ink:''});return dzChanged(true)}
   if(d.dzbg){DZ.sel=null;dzPanel();renderDeco();markMv();return dzShowBg()}
