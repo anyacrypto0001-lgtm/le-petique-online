@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.8.2',db:3,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.3',db:4,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -548,6 +548,12 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <label class="chk"><input data-k="camAlwaysOn" type="checkbox"> Keep the camera on all the time (recommended for Canon and other big cameras, which are slow to wake up)</label>
         <div class="row2"><label>Camera quality<select data-k="camRes"><option value="720">720p</option><option value="1080">1080p (Full HD)</option><option value="1440">1440p</option><option value="2160">4K</option></select></label>
           <label>Camera mounted<select data-k="camRot"><option value="0">Upright</option><option value="90">Turned right (portrait)</option><option value="270">Turned left (portrait)</option><option value="180">Upside down</option></select></label></div>
+      </fieldset>
+      <fieldset id="canonGet" hidden><legend>Canon files</legend>
+        <p class="hint">Canon direct USB (full-resolution photos) needs Canon's camera files, which aren't part of the app download. Sign in with your online staff account (owner or manager) and the booth fetches them from your own Supabase, checks they are Canon's, and keeps them in its <b>canon</b> folder. Your sign-in isn't saved.</p>
+        <div class="row2"><label>Email<input id="canonGetMail" type="email" autocomplete="off"></label><label>Password<input id="canonGetPass" type="password" autocomplete="off"></label></div>
+        <div class="btnrow"><button id="canonGetBtn">Get Canon files</button></div>
+        <div id="canonGetMsg" class="srv" hidden></div>
       </fieldset>
       <fieldset id="canonBox" hidden><legend>Canon camera settings</legend>
         <p class="hint" id="canonMode"></p>
@@ -3433,7 +3439,28 @@ async function listCams(){
   try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
     $('#camSel').innerHTML='<option value="">Default (front camera)</option>'+(canonAvail()||S.cameraId===CANON_ID?`<option value="${CANON_ID}">${CANON_LABEL}</option>`:'')+ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Camera '+(i+1))}</option>`).join('');
     $('#camSel').value=S.cameraId||''}catch(e){}
+  renderCanonGet();
 }
+/* A laptop without Canon's files (they aren't in the app download): staff fetch them from the owner's private Supabase storage */
+function renderCanonGet(){const box=$('#canonGet');if(box)box.hidden=!(SERVER&&!LP_WEB&&!canonAvail())}
+$('#canonGetBtn').addEventListener('click',async()=>{
+  const msg=$('#canonGetMsg'),b=$('#canonGetBtn'),mail=$('#canonGetMail').value.trim(),pass=$('#canonGetPass').value,p=siteProject();
+  const say=(t,ok)=>{msg.hidden=false;msg.className='srv'+(ok?' on':'');msg.textContent=t};
+  if(!p){say('Set up Online mode first (Settings → Sharing): the booth needs your Supabase address.');return}
+  if(!mail||!pass){say('Enter your online staff email and password.');return}
+  b.disabled=true;say('Signing in…');
+  try{
+    const lr=await fetch(`${p.url}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:p.key,'Content-Type':'application/json'},body:JSON.stringify({email:mail,password:pass})});
+    const lj=await lr.json().catch(()=>({}));
+    if(!lr.ok||!lj.access_token){say('That email and password were not accepted.');return}
+    $('#canonGetPass').value='';
+    say('Downloading Canon\'s files (about 70 MB). This can take a few minutes…');syncPin();
+    const r=await(await fetch('/api/canon/get',{method:'POST',headers:{'X-Pin':encodeURIComponent(lockSecret()),'Content-Type':'application/json'},body:JSON.stringify({url:p.url,key:p.key,token:lj.access_token})})).json().catch(()=>({}));
+    if(r.ok){await detectServer();listCams();say('Done. Choose "Canon camera (direct USB)" in the Camera list above.',true);toast('Canon files are ready: choose "Canon camera (direct USB)" in the Camera list')}
+    else say(r.error||'The download did not work.')
+  }catch(e){say('Could not reach the internet or the booth server.')}
+  finally{b.disabled=false;$('#canonGetPass').value=''}
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncCamera();cam.play().catch(()=>{});bgcam.play().catch(()=>{})}});
 
 /* ---------- sound ---------- */
@@ -4374,8 +4401,6 @@ function renderDrivers(){
       models=(d.models||[]).slice(0,4).join(', '),
       note=d.available?`<span class="hint">Not on this laptop yet: download it from DNP's own website (about ${esc(d.mb)} MB), then tap Install.</span>`:d.warn?`<span class="hint" style="color:var(--warn,#ffcf6b)">${esc(d.warn)}</span>`:g.others.length?`<span class="hint">A package for another Windows version is also in the folder; it isn't needed on this computer.</span>`:'';
     return `<div class="drv"><div class="drvt"><div class="drvh"><b>${esc(g.title)}</b>${chip}</div><span class="hint">Driver ${esc(d.version||'?')}${models?' · works with '+esc(models):''}</span>${note}</div><button data-drv="${g.use.i}" ${d.warn?'disabled':''}>${d.available?'Get driver from DNP':d.installed?'Repair / update':'Install'}</button></div>`}).join(''):'<p class="hint">No drivers found in the drivers folder.</p>';
-  /* DNP printers the booth supports but whose driver isn't bundled (DNP lists no DS620 driver for Windows 11) */
-  if(!DRIVERS.some(d=>/620/.test(d.name+' '+(d.models||[]).join(' '))))el.insertAdjacentHTML('beforeend',`<div class="drv"><div class="drvt"><div class="drvh"><b>DNP DS620 / DS620A</b><span class="chip2">Driver not included</span></div><span class="hint">Supported by the booth, but DNP's driver is for Windows 7, 8 and 10 only. When you get the printer, put its driver folder (the one with the .inf file) in the <b>drivers</b> folder, then tap Refresh printers.</span></div><button disabled>Not included</button></div>`);
 }
 async function sendPrint(blob,cls,only,cut){
   await ensurePrinters();
