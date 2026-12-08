@@ -116,7 +116,10 @@ body.designing .mv-sel::before{content:attr(data-l);position:absolute;left:0;bot
 .designs{flex:1;display:flex;flex-wrap:wrap;gap:clamp(14px,2.4cqw,28px);align-content:center;justify-content:center;overflow:auto;padding:8px}
 .dcard{background:var(--card,var(--panel));color:var(--cardink,var(--ink));border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;align-items:center;transition:transform .15s,border-color .15s}
 .dcard:hover{border-color:var(--accent)}.dcard:active{transform:scale(.97)}
-.dcard img{display:block;max-height:min(56cqh,520px);max-width:min(40cqw,520px);border-radius:6px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+/* every card is the same size whatever the design's shape (strip, portrait, landscape): the design is fitted and centred in it */
+.dcard{width:clamp(180px,26cqw,420px)}
+.dthumb{width:100%;height:min(52cqh,480px);display:flex;align-items:center;justify-content:center}
+.dcard img{display:block;max-height:100%;max-width:100%;border-radius:6px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
 .dcard b{font-size:20px}
 .mode kbd,.dcard kbd{font:inherit;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 
@@ -3900,7 +3903,7 @@ function renderDesignCards(m,ds){
   $('#designTitle').textContent=fillTokens(S.ui.pick.designTitle)||'Choose your design';
   $('#designs').innerHTML=ds.map((T,i)=>{const c=renderTpl(m,[],{tpl:T}),k=Math.min(1,560/Math.max(c.width,c.height)),t=mk(Math.round(c.width*k),Math.round(c.height*k));
     t.getContext('2d').drawImage(c,0,0,t.width,t.height);
-    return `<button class="dcard" data-tid="${T.id}"><img src="${t.toDataURL('image/jpeg',.85)}" alt="">${S.ui.pick.showDesignNames?`<b>${esc(T.name)}</b>`:''}${S.ui.pick.showKeys?`<kbd>${i+1}</kbd>`:''}</button>`}).join('');
+    return `<button class="dcard" data-tid="${T.id}"><span class="dthumb"><img src="${t.toDataURL('image/jpeg',.85)}" alt=""></span>${S.ui.pick.showDesignNames?`<b>${esc(T.name)}</b>`:''}${S.ui.pick.showKeys?`<kbd>${i+1}</kbd>`:''}</button>`}).join('');
 }
 function pickDesign(id){SESSION_TPL[designMode]=id;openReady(designMode)}
 const thumbCache=new Map();
