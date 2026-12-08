@@ -4714,7 +4714,7 @@ function viewerUrl(c,path,ext,extras,kind){
   P.set('u',m?m[1]:c.url);P.set('b',c.bucket);P.set('p',path.replace(/\.[a-z0-9]+$/i,''));if(ext!=='jpg')P.set('m',ext);
   if(kind)P.set('k',kind); /* the booth mode (boom, gif), so the guest page can say "Boomerang" */
   if(extras.length)P.set('x',extras.join('.'));
-  const t=String(fillTokens?fillTokens(S.eventName||''):S.eventName||'').trim().slice(0,40);if(t)P.set('t',t);
+  const t=kind==='gif'?'':String(fillTokens?fillTokens(S.eventName||''):S.eventName||'').trim().slice(0,40);if(t)P.set('t',t); /* the owner wants no event name over a GIF */
   if(!look().site&&/^#[0-9a-f]{3,8}$/i.test(S.accent||''))P.set('a',S.accent.slice(1)); /* no colour in the link: the guest page uses the website's */
   return viewerBase()+'#'+P.toString();
 }
