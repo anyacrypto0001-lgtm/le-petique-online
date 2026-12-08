@@ -102,10 +102,10 @@ small{display:block;color:var(--mute);line-height:1.45}
   (q.get('x')||'').split('.').forEach(function(x){
     var k=x.split(':')[0],ext=(x.split(':')[1]||'gif').toLowerCase();
     if(!/^[a-z]{1,8}$/.test(k)||!/^[a-z0-9]{2,5}$/.test(ext))return;
-    items.push({key:k,ext:ext,url:base+'-'+k+'.'+ext,label:k==='live'?'Live photo':k==='gif'?'GIF':isVid(ext)?'Video':k});
+    items.push({key:k,ext:ext,url:base+'-'+k+'.'+ext,label:k==='live'?'Live photo':k==='gif'?'GIF':isVid(ext)?'Video':/^shot[a-z]$/.test(k)?'Photo '+(k.charCodeAt(4)-96):k});
   });
-  /* show the photo first, then the video, live photo and GIF */
-  var RANK={main:0,video:1,live:2,gif:3};items.sort(function(a,b){return (RANK[a.key]==null?9:RANK[a.key])-(RANK[b.key]==null?9:RANK[b.key])});
+  /* show the photo first, then the video, live photo and GIF, then each strip photo (shota, shotb...) in order */
+  var RANK={main:0,video:1,live:2,gif:3};items.sort(function(a,b){return (RANK[a.key]==null?9:RANK[a.key])-(RANK[b.key]==null?9:RANK[b.key])||(a.key<b.key?-1:1)});
   items.forEach(function(it){
     it.file=name+(it.key==='main'?'':'-'+it.key)+'.'+it.ext;
     it.dl=it.url+'?download='+encodeURIComponent(it.file);
@@ -122,7 +122,7 @@ small{display:block;color:var(--mute);line-height:1.45}
     return it.fileP;
   }
   function share(list,note,hint){
-    note.textContent=hint||'';
+    stat('download');note.textContent=hint||'';
     var go=function(files){
       return navigator.share({files:files}).catch(function(e){
         if(e&&e.name==='AbortError')return; /* the guest closed the share menu */
@@ -135,7 +135,19 @@ small{display:block;color:var(--mute);line-height:1.45}
       if(!canShare(files)){note.textContent='Your phone can\'t save these together. Use the buttons under each one.';return}
       return go(files)}).catch(function(){note.textContent='Couldn\'t get the file. Check your connection and try again.'});
   }
-  function download(it){var l=document.createElement('a');l.href=it.dl;l.download=it.file;l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}
+  /* Tells the owner's analytics that this link was opened (qr_open) and that something was saved (download), once each per visit.
+     Only the session code and the time are sent, with the website's publishable key, which may only add records. */
+  var sid=/^[a-z0-9]{10}$/.test(name)?name:'',told={};
+  function stat(type){
+    if(!sid||told[type])return;told[type]=1;
+    try{var sk='lp.stat:'+type+':'+sid;if(sessionStorage.getItem(sk))return;sessionStorage.setItem(sk,'1')}catch(e){}
+    var c=window.LP_SITE;if(!c||!c.key||String(c.url||'').replace(/\/+$/,'')!==u)return; /* only the project the photos are in */
+    var h={apikey:c.key,'Content-Type':'application/json',Prefer:'return=minimal'};if(/^eyJ/.test(c.key))h.Authorization='Bearer '+c.key;
+    fetch(u+'/rest/v1/booth_events',{method:'POST',headers:h,keepalive:true,
+      body:JSON.stringify({id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),ts:Date.now(),event:'',type:type,ses:'',sid:sid,d:null})}).catch(function(){});
+  }
+  window.addEventListener('load',function(){stat('qr_open')}); /* config.js loads after this script */
+  function download(it){stat('download');var l=document.createElement('a');l.href=it.dl;l.download=it.file;l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}
   var savedNote='Saved. Find it in your Gallery or Google Photos (in Downloads).';
 
   /* a layer over the page (the photo to hold, or the post sheet). The phone's back gesture closes it. */
@@ -157,6 +169,7 @@ small{display:block;color:var(--mute);line-height:1.45}
   }
   /* iPhone: only pressing and holding a picture gives the small "Save to Photos" menu (no contacts), so show it full screen */
   function viewer(it){
+    stat('download'); /* iPhone: saving is press and hold, which the page can't see, so opening this counts */
     var l=openLayer('viewer','<p>Press and hold the photo, then tap <b>Save to Photos</b></p><img src="'+esc(it.url)+'" alt="'+esc(it.label)+'">'+
       '<button type="button" class="btn alt act-close">Close</button>'+(it.share?'<button type="button" class="link act-menu">Use the share menu instead</button>':'')+'<p class="note" aria-live="polite"></p>','Save to Photos');
     if(!l)return;
@@ -244,7 +257,8 @@ small{display:block;color:var(--mute);line-height:1.45}
     [].forEach.call(fig.querySelectorAll('.btn'),function(el){el.removeAttribute('aria-disabled')});
     var s=fig.querySelector('.act-save');if(s)s.onclick=function(){save(it,note)};
     var sh=fig.querySelector('.act-share');if(sh)sh.onclick=function(){share([it],note)};
-    var d=fig.querySelector('.act-dl');if(d&&ANDROID)d.addEventListener('click',function(){setTimeout(function(){note.textContent=savedNote},600)});
+    var d=fig.querySelector('.act-dl');if(d)d.addEventListener('click',function(){stat('download')}); /* a plain link: the page only sees the tap */
+    if(d&&ANDROID)d.addEventListener('click',function(){setTimeout(function(){note.textContent=savedNote},600)});
     if(it.key==='main'){
       var st=document.getElementById('stick');
       if(st){st.removeAttribute('aria-disabled');st.onclick=function(){save(it,document.getElementById('stickNote'))}}

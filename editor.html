@@ -180,6 +180,7 @@ body.capturing .controls,body.capturing #readyBack{visibility:hidden}
 .qr b{font-size:16px}.qr span{font-size:13px;color:#5d5058;overflow-wrap:anywhere}
 .qrs.two .qr b{font-size:14px}
 .act.primary{background:var(--accent);border-color:transparent;color:var(--accentink,#fff)}
+.act:disabled{opacity:.5;cursor:default}
 .act.danger{color:var(--bad,#ff8a8a)}
 @media (orientation:portrait),(max-width:760px){
  .review{flex-direction:column;gap:16px}
@@ -322,6 +323,11 @@ body.designing #webBar{display:none}
 .pwform input{flex:1;min-width:0;height:56px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:20px;padding:0 16px}
 .pwform button{height:56px;padding:0 20px;border-radius:16px;background:var(--accent);color:var(--accentink);font-size:18px;font-weight:700}
 .pwform.bad{animation:shake .35s}
+/* the small retake button over the camera picture (Settings → Modes → Retakes); .timed: the bar empties during the pause after the last shot */
+#retakeBtn{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;min-height:52px;padding:10px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.62);color:#fff;font-family:var(--btnfont,inherit);font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden}
+#retakeBtn[hidden]{display:none}
+#retakeBtn.timed::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:100%;background:#fff;animation:drain var(--sec,3s) linear forwards}
+@keyframes drain{to{width:0}}
 .camerr{max-width:520px;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:28px;text-align:center}
 .camerr p{color:var(--mute)}
 
@@ -450,7 +456,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
     <div class="deco" data-layer="capture"></div>
     <header class="bar"><button class="ghost" id="readyBack" data-mv="back">← Back</button><h2 id="readyTitle" data-mv="title">Photo strip</h2><span class="status" id="status" data-mv="status"></span></header>
     <div class="stagewrap">
-      <div id="stage" data-mv="stage"><video id="cam" playsinline muted autoplay></video><div id="count" hidden></div><div id="rec" hidden>Recording – move!</div></div>
+      <div id="stage" data-mv="stage"><video id="cam" playsinline muted autoplay></video><div id="count" hidden></div><button type="button" id="retakeBtn" hidden></button><div id="rec" hidden>Recording – move!</div></div>
       <canvas id="livePrev" hidden data-mv="preview"></canvas>
     </div>
     <div id="thumbs" data-mv="thumbs"></div>
@@ -476,6 +482,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 </div>
 
 <div id="flash"></div>
+
 
 <div class="overlay" id="camErr" hidden>
   <div class="camerr"><h2>Camera unavailable</h2><p id="camErrMsg"></p><button class="go small" id="camRetry">Try again</button> <button class="mini" id="camErrAdmin">Settings</button></div>
@@ -551,6 +558,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <label class="chk"><input data-k="camAlwaysOn" type="checkbox"> Keep the camera on all the time (recommended for Canon and other big cameras, which are slow to wake up)</label>
         <div class="row2"><label>Camera quality<select data-k="camRes"><option value="720">720p</option><option value="1080">1080p (Full HD)</option><option value="1440">1440p</option><option value="2160">4K</option></select></label>
           <label>Camera mounted<select data-k="camRot"><option value="0">Upright</option><option value="90">Turned right (portrait)</option><option value="270">Turned left (portrait)</option><option value="180">Upside down</option></select></label></div>
+        <label>Smoothness (frames per second)<select id="camFpsSel" data-k="camFps"></select></label>
+        <p class="hint" id="camFpsHint"></p>
       </fieldset>
       <fieldset id="canonGet" hidden><legend>Canon files</legend>
         <p class="hint">Canon direct USB (full-resolution photos) needs Canon's camera files, which aren't part of the app download. Sign in with your online staff account (owner or manager) and the booth fetches them from your own Supabase, checks they are Canon's, and keeps them in its <b>canon</b> folder. Your sign-in isn't saved.</p>
@@ -593,6 +602,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
       <fieldset><legend>Timing and sound</legend>
         <div class="row2"><label>Countdown (s)<input data-k="countdown" type="number" min="1" max="10"></label><label data-show="gif">GIF frames<input data-k="gifFrames" type="number" min="2" max="10"></label></div>
         <label data-show="boom">Boomerang length (seconds)<input data-k="boomSec" type="number" min="1" max="3" step="0.1"></label>
+        <label>Retakes per session<input data-k="retakes" type="number" min="0" max="10"></label>
+        <p class="hint">A small button lets guests redo the photo they have just taken: it shows during the next countdown, and for 3 seconds after the last photo. Nothing else waits. The number is the total for one visit, counted over all its photos (for example 2 for a 4-photo strip). 0 switches it off.</p>
         <label class="chk"><input data-k="sound" type="checkbox"> Countdown beeps and shutter sound</label>
         <div class="btnrow"><button data-cdtest>Test the countdown</button></div>
         <p class="hint">Shows the booth's camera screen and runs the real countdown, flash and sound, without taking a photo. Settings reopen afterwards.</p>
@@ -601,6 +612,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <p class="hint">For photo strip sessions. Guests get them alongside the print, on screen and through the QR code.</p>
         <label class="chk"><input data-k="livePhoto" type="checkbox"> Live photo: capture the moment around each shot, so the whole print moves</label>
         <label data-show="livePhoto">Live photo length (seconds, half before and half after each shot)<input data-k="liveSec" type="number" min="0.6" max="4" step="0.2"></label>
+        <label class="chk"><input data-k="photoShots" type="checkbox"> Also give guests each photo on its own (on the QR page)</label>
         <label class="chk"><input data-k="photoGif" type="checkbox"> Also make a GIF that flips through the session's photos</label>
         <label data-show="photoGif">Seconds per photo in that GIF<input data-k="gifFrameSec" type="number" min="0.2" max="3" step="0.1"></label>
       </fieldset>
@@ -638,6 +650,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
           <b>When a session is done</b>
           <label class="chk"><input type="checkbox" id="printBtnChk"> Show a Print button on the results screen</label>
           <label class="chk"><input type="checkbox" id="autoPrintChk"> Print automatically as the results screen opens</label>
+          <label>“Print again” presses a guest may make<input data-k="reprints" type="number" min="0" max="10"></label>
+          <p class="hint">After a strip has printed, guests can print the same one again this many times. 0 allows one print only. Each press prints the number of copies set below. Printing from the gallery isn't limited.</p>
           <p class="hint" id="autoPrintHint">Photo strips and scribble photos can print. GIFs, boomerangs and videos aren't printed. The look of the Print button (its label) is set in Customise booth screens → Results.</p>
         </div>
         <label>How to print<select data-k="printMode"><option value="auto">Automatic (straight to the printer when available)</option><option value="direct">Straight to the printer, no dialog</option><option value="dialog">Show the print dialog</option></select></label>
@@ -714,7 +728,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
       <fieldset id="winBox" hidden><legend>Booth window</legend>
         <label class="chk"><input type="checkbox" id="winFull"> Open full screen</label>
         <label class="chk"><input type="checkbox" id="winKiosk"> Kiosk lock (guests can't leave the booth; staff close it with Alt+F4)</label>
-        <p class="hint">Takes effect next time you open LePetique.exe. F11 switches full screen on and off any time.</p>
+        <p class="hint">Takes effect next time you open LePetique.exe. If the window still shows its title bar and the taskbar, the first tap makes it full screen. F11 switches full screen on and off any time.</p>
       </fieldset>
       <fieldset><legend>Backup</legend>
         <div class="btnrow"><button id="exportAll">Export everything</button><label class="filebtn">Import backup<input type="file" accept=".json,application/json" id="importAll"></label></div>
@@ -2868,24 +2882,25 @@ const LP_WEB=!!window.LP_WEB,LS_KEY=LP_WEB?'petique.web.settings':'petique.setti
 
 /* ---------- settings ---------- */
 const DEF={siteColors:true,night:'site',nightFrom:'18:00',nightTo:'06:00',eventName:'Le Petique',eventSub:'Smile, darling',showDate:true,frameBg:'#fbf5ef',frameInk:'#1d1620',accent:'#ff5a7a',font:'Fraunces',
-  countdown:3,stripShots:4,gifFrames:4,boomSec:1.6,mirror:true,mirrorOut:false,sound:true,cameraId:'',filter:'none',customFonts:[],customFilters:[],
+  countdown:3,retakes:0,stripShots:4,gifFrames:4,boomSec:1.6,mirror:true,mirrorOut:false,sound:true,cameraId:'',filter:'none',customFonts:[],customFilters:[],
   modes:{strip:true,gif:true,boom:true,scribble:false,video:false},
   videoSec:15,videoMic:'',videoEarly:true,videoReady:'Get ready to say something!',videoText:'Recording',
   scribbleSec:30,scribbleFinalSec:5,scribbleSpeed:1,scribbleQuality:'standard',scribbleFlip:true,scribbleEarly:true,scribbleReady:'Get ready to scribble on the glass!',scribbleText:'Scribble!',scribbleFinalText:'Now strike a pose for your photo!',dupStrip:true,autoDownload:false,idle:45,pin:'1234',lockType:'pin',password:'',boothName:'Booth 1',
-  printMode:'auto',printCopies:1,print:{printer:'',stripPrinter:'',papers:{}},camRes:'1080',camRot:0,eventFolders:false,camAlwaysOn:false,cameraLabel:'',photoGif:false,livePhoto:false,liveSec:1.6,gifFrameSec:.7,delivery:'local',qrText:'Scan to get your photo',qrHost:'auto',qrHostCustom:'',wifiName:'',wifiPass:'',wifiSec:'WPA',
+  printMode:'auto',printCopies:1,reprints:1,print:{printer:'',stripPrinter:'',papers:{}},camRes:'1080',camFps:'',camRot:0,eventFolders:false,camAlwaysOn:false,cameraLabel:'',photoGif:false,photoShots:true,livePhoto:false,liveSec:1.6,gifFrameSec:.7,delivery:'local',qrText:'Scan to get your photo',qrHost:'auto',qrHostCustom:'',wifiName:'',wifiPass:'',wifiSec:'WPA',
   cloudViewer:'',cloudUrl:'',cloudKey:'',cloudBucket:'photobooth',cloudFolder:'',tpl:null,tplPreset:'classic'};
-const RANGE={printCopies:[1,10],videoSec:[5,60],gifFrameSec:[.2,3],liveSec:[.6,4],scribbleSec:[5,180],scribbleFinalSec:[1,30],countdown:[1,10],stripShots:[3,4],gifFrames:[2,10],boomSec:[1,3],idle:[15,600]};
+const RANGE={printCopies:[1,10],videoSec:[5,60],gifFrameSec:[.2,3],liveSec:[.6,4],scribbleSec:[5,180],scribbleFinalSec:[1,30],countdown:[1,10],retakes:[0,10],reprints:[0,10],stripShots:[3,4],gifFrames:[2,10],boomSec:[1,3],idle:[15,600]};
 const DEF_UI={
   deco:{start:[],pick:[],design:[],capture:[],share:[]},
   layout:{start:{free:false,items:{}},pick:{free:false,items:{}},design:{free:false,items:{}},capture:{free:false,items:{}},share:{free:false,items:{}}},
   theme:{bg:'#141014',panel:'#221a22',ink:'#fbf5ef',mute:'#bcaeb7',accentInk:'#ffffff',font:'Outfit',radius:22,headFont:'',btnFont:'',headInk:'',btn2Bg:'',btn2Ink:''},
+  bgAll:{on:false,type:'theme',c1:'#2a1a2a',c2:'#141014',dim:.4}, /* one background for every screen; a screen with bgOwn keeps its own */
   start:{bg:{type:'camera',c1:'#3a1d2e',c2:'#141014',blur:7,dim:.6},kicker:'{date}',title:'{event}',titleFont:'',titleSize:11,titleColor:'#fbf5ef',
     sub:'{tagline}',subColor:'#fbf5ef',align:'center',free:false,pos:{},showLogo:false,logoSize:160,btnStyle:'fill',button:'Tap anywhere to start',btnColor:'',btnInk:'',pulse:true,gear:.35},
   pick:{title:'Pick your shot',back:'← Back',bg:{type:'theme',c1:'#2a1a2a',c2:'#141014',dim:.4},cardBg:'',cardInk:'',iconColor:'',showDesc:true,showKeys:false,showIcons:true,names:{},descs:{},designTitle:'Choose your design',showDesignNames:true,cols:'auto'},
   capture:{bg:{type:'theme',c1:'#141014',c2:'#000000',dim:.4},showTitle:true,startText:'Start',boomStart:'Start boomerang',side:'thumbs',cdFont:'Outfit Black',cdColor:'#ffffff',cdSize:36,cdRing:false,
-    getReady:'',smile:'',counter:'Photo {n} of {total}',boomReady:'Get ready to move!',boomText:'Recording – move!',liveText:'Hold that pose…',showFilters:true,filters:{},flash:true,flashColor:'#ffffff',previewSide:'right',stageSize:100},
+    getReady:'',smile:'',counter:'Photo {n} of {total}',retakeBtn:'Retake',retakeLast:'Retake last photo',boomReady:'Get ready to move!',boomText:'Recording – move!',liveText:'Hold that pose…',showFilters:true,filters:{},flash:true,flashColor:'#ffffff',previewSide:'right',stageSize:100},
   share:{bg:{type:'theme',c1:'#141014',c2:'#000000',dim:.4},title:'Looking good!',subQr:'Scan with your phone camera to save it.',subNoQr:'Saved to the booth gallery.',qrSize:210,
-    btn:{print:true,save:true,share:true,retake:true},labels:{print:'Print',save:'Save to device',share:'Share',retake:'Go again',done:'Done'},autoPrint:false,returnAfter:0,viewNames:{main:'',gif:'GIF',live:'Live photo'},photoSide:'left'}};
+    btn:{print:true,save:true,share:true,retake:true},labels:{print:'Print',printAgain:'Print again',save:'Save to device',share:'Share',retake:'Go again',done:'Done'},autoPrint:false,returnAfter:0,viewNames:{main:'',gif:'GIF',live:'Live photo'},photoSide:'left'}};
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function deepMerge(d,s){const o=JSON.parse(JSON.stringify(d));if(!isObj(s))return o;for(const k of Object.keys(s)){o[k]=isObj(d[k])&&isObj(s[k])?deepMerge(d[k],s[k]):s[k]}return o}
 function loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem(LS_KEY)||'{}')||{}}catch(e){}
@@ -3134,6 +3149,8 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add
 
 /* ---------- theme ---------- */
 function setFontStyle(el,name){const f=FONTS[name];if(!f){el.style.fontFamily=el.style.fontStyle=el.style.fontWeight='';return}el.style.fontFamily=f.fam;el.style.fontStyle=f.style;el.style.fontWeight=f.weight}
+/* the background a screen draws: the one shared by the screens ticked in the editor's "Share this background with" list, unless that screen keeps its own */
+function bgFor(sc,ak){const all=S.ui.bgAll;return all&&all.on&&!sc.bgOwn?{bg:all,key:'ui_bg_all'}:{bg:sc.bg,key:ak}}
 function screenBg(el,bg,assetKey){
   bg=bg||{};const img=assets[assetKey],dim=+bg.dim||0;
   el.style.background=bg.type==='color'?bg.c1:bg.type==='gradient'?`linear-gradient(160deg,${bg.c1},${bg.c2})`:
@@ -3151,9 +3168,9 @@ function applyTheme(){
   r.setProperty('--accentink',T.accentInk||'#ffffff');r.setProperty('--qr',(+U.share.qrSize||210)+'px');r.setProperty('--flash',U.capture.flashColor||'#fff');
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=T.bg;
   /* start screen */
-  const a=$('#s-attract'),cam=st.bg.type==='camera';a.dataset.align=st.align||'center';
-  screenBg(a,st.bg,'ui_bg_start');bgcam.hidden=!cam;$('.veil').hidden=!cam;
-  if(cam){bgcam.style.filter=`blur(${+st.bg.blur||0}px) saturate(1.15)`;$('.veil').style.opacity=Math.min(1,(+st.bg.dim||0)/.6)}
+  const a=$('#s-attract'),sb=bgFor(st,'ui_bg_start'),cam=sb.bg.type==='camera';a.dataset.align=st.align||'center';
+  screenBg(a,sb.bg,sb.key);bgcam.hidden=!cam;$('.veil').hidden=!cam;
+  if(cam){bgcam.style.filter=`blur(${+sb.bg.blur||0}px) saturate(1.15)`;$('.veil').style.opacity=Math.min(1,(+sb.bg.dim||0)/.6)}
   /* the website's colours may be light: over the live camera the start screen keeps light words, elsewhere untouched title colours follow */
   const own=(v,d)=>L.site&&!cam&&sameCol(v,d)?T.ink:v;
   if(L.site&&cam)a.style.setProperty('--ink',DEF_UI.theme.ink);else a.style.removeProperty('--ink');
@@ -3171,10 +3188,12 @@ function applyTheme(){
   b.hidden=st.btnStyle==='none'||!st.button;$('#gear').style.opacity=Math.max(.05,+st.gear||.35);
   /* mode picker */
   const pk=U.pick;$('#pickTitle').textContent=pk.title;$('#pickBack').textContent=pk.back||'← Back';$('#designBack').textContent=pk.back||'← Back';
-  [$('#s-pick'),$('#s-design')].forEach(ps=>{screenBg(ps,pk.bg,'ui_bg_pick');ps.style.setProperty('--card',pk.cardBg||T.panel);ps.style.setProperty('--cardink',pk.cardInk||T.ink);ps.style.setProperty('--icon',pk.iconColor||accent)});
+  const pb=bgFor(pk,'ui_bg_pick'),cb=bgFor(U.capture,'ui_bg_capture'),shb=bgFor(U.share,'ui_bg_share');
+  [$('#s-pick'),$('#s-design')].forEach(ps=>{screenBg(ps,pb.bg,pb.key);ps.style.setProperty('--card',pk.cardBg||T.panel);ps.style.setProperty('--cardink',pk.cardInk||T.ink);ps.style.setProperty('--icon',pk.iconColor||accent)});
   $('#modes').style.gridTemplateColumns=pk.cols&&pk.cols!=='auto'?`repeat(${+pk.cols},minmax(0,1fr))`:'';
   /* camera + results */
-  screenBg($('#s-ready'),U.capture.bg,'ui_bg_capture');screenBg($('#s-review'),U.share.bg,'ui_bg_share');
+  screenBg($('#s-ready'),cb.bg,cb.key);screenBg($('#s-review'),shb.bg,shb.key);
+  screenBg($('#s-work'),shb.bg,shb.key); /* "Developing your photos…" leads into the results, so it wears their background instead of the plain theme colour */
   const sg=$('#stage'),C=U.capture;sg.style.setProperty('--cdc',C.cdColor||'#fff');sg.style.setProperty('--cds',+C.cdSize||36);setFontStyle($('#count'),C.cdFont);
   $('#rec').textContent=C.boomText||'Recording';
   $('#s-ready').dataset.side=C.previewSide||'right';sg.style.setProperty('--stagek',clampN((+C.stageSize||100)/100,[.4,1]));
@@ -3318,9 +3337,10 @@ let camStopT=null,camStarting=null;
 function camNeeded(){
   if(LP_WEB)return false; /* the online editor never opens a camera */
   if(S.camAlwaysOn&&!document.hidden)return true;
-  if(document.body.classList.contains('designing'))return DZ.tab==='capture'||(DZ.tab==='start'&&S.ui.start.bg.type==='camera')||((DZ.tab==='pick'||DZ.tab==='design')&&S.ui.pick.bg.type==='camera');
+  const camBg=sc=>bgFor(sc,'').bg.type==='camera'; /* the shared background can't be the camera; a screen with its own can */
+  if(document.body.classList.contains('designing'))return DZ.tab==='capture'||(DZ.tab==='start'&&camBg(S.ui.start))||((DZ.tab==='pick'||DZ.tab==='design')&&camBg(S.ui.pick));
   if(adminOpen&&$('#admin').hidden===false&&(settingsTab==='camera'||settingsTab==='filters'))return true; /* settings: only the Camera tab shows the camera */
-  return screen==='ready'||busy||(screen==='attract'&&S.ui.start.bg.type==='camera')||((screen==='pick'||screen==='design')&&S.ui.pick.bg.type==='camera'); /* the camera is only switched on when a screen needs it */
+  return screen==='ready'||busy||(screen==='attract'&&camBg(S.ui.start))||((screen==='pick'||screen==='design')&&camBg(S.ui.pick)); /* the camera is only switched on when a screen needs it */
 }
 function syncCamera(){
   if(camNeeded()){clearTimeout(camStopT);camStopT=null;const t=stream&&stream.getVideoTracks()[0];if(!t||t.readyState==='ended')startCamera()}
@@ -3329,11 +3349,21 @@ function syncCamera(){
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}cam.srcObject=null;bgcam.srcObject=null;$('#camPrev').srcObject=$('#ftPrev').srcObject=null}
 async function waitCamera(ms){const t0=Date.now();while(!cam.videoWidth&&Date.now()-t0<ms){if(!stream&&!camStarting)startCamera();await wait(100)}return !!cam.videoWidth}
 function startCamera(){if(camStarting)return camStarting;camStarting=startCameraNow().finally(()=>{camStarting=null;if(!camNeeded())syncCamera()});return camStarting}
+/* This camera's own frame-rate limit (it reports it), and the choice from Settings → Camera → Smoothness, limited to it. Never blocks the camera. */
+let camCaps=null;
+async function applyCamFps(tr,v){
+  camCaps=null;if(!tr)return;
+  try{const c=tr.getCapabilities?tr.getCapabilities():{};if(c.frameRate&&c.frameRate.max)camCaps={min:c.frameRate.min||0,max:Math.floor(c.frameRate.max)}}catch(e){}
+  const f=S.camFps;
+  if(f&&camCaps){const want=f==='max'?camCaps.max:Math.min(+f||camCaps.max,camCaps.max);
+    try{await tr.applyConstraints({width:v.width,height:v.height,frameRate:{ideal:want}})}catch(e){console.warn('frame rate not applied',e)}}
+  renderCamFps();
+}
 async function startCameraNow(){
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     camErr('This page needs to be opened over https:// (or from localhost) for the browser to allow the camera.');return}
   try{
-    if(S.cameraId===CANON_ID){await startCanon();return}
+    if(S.cameraId===CANON_ID){camCaps=null;await startCanon();renderCamFps();return}
     if(stream)stream.getTracks().forEach(t=>t.stop());
     const RES={'720':[1280,720],'1080':[1920,1080],'1440':[2560,1440],'2160':[3840,2160]}[S.camRes]||[1920,1080],v={width:{ideal:RES[0]},height:{ideal:RES[1]}};
     if(S.cameraId){
@@ -3347,6 +3377,7 @@ async function startCameraNow(){
       try{stream=await navigator.mediaDevices.getUserMedia({video:i<2?v:{deviceId:v.deviceId,facingMode:v.facingMode},audio:false})}
       catch(e){lastErr=e;if(!['NotReadableError','AbortError','OverconstrainedError','TrackStartError'].includes(e.name))break;camStatus('Waiting for the camera…');await wait(1500)}}
     if(!stream)throw lastErr;
+    await applyCamFps(stream.getVideoTracks()[0],v);
     cam.srcObject=stream;bgcam.srcObject=stream;$('#camPrev').srcObject=$('#ftPrev').srcObject=stream;
     cam.play().catch(()=>{});bgcam.play().catch(()=>{});
     $('#camErr').hidden=true;camStatus('');listCams();
@@ -3519,7 +3550,10 @@ function grab(w,h,f,el){
   const c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true}),S0=camSource(el);
   const vw=S0.w,vh=S0.h,a=w/h;let sw=vw,sh=vw/a;if(sh>vh){sh=vh;sw=vh*a}
   if(grabFlip!==null?grabFlip:S.mirrorOut){x.translate(w,0);x.scale(-1,1)}
-  x.drawImage(S0.src,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);x.setTransform(1,0,0,1,0,0);
+  let src=S0.src,sx=(vw-sw)/2,sy=(vh-sh)/2;x.imageSmoothingQuality='high';
+  while(el&&sw>=2*w){ /* a full-size camera photo is shrunk in halves: one big jump loses fine detail */
+    const t=mk(Math.round(sw/2),Math.round(sh/2)),tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(src,sx,sy,sw,sh,0,0,t.width,t.height);src=t;sx=sy=0;sw=t.width;sh=t.height}
+  x.drawImage(src,sx,sy,sw,sh,0,0,w,h);x.setTransform(1,0,0,1,0,0);
   applyFilter(x,w,h,f);if(FILTERS[f]&&FILTERS[f].custom)applyCustomFilter(c,f);return c;
 }
 
@@ -3917,14 +3951,32 @@ function addThumb(i,c){const s=$('#thumbs').children[i];if(!s)return;const t=mk(
 
 /* ---------- session ---------- */
 /* Shows the countdown; returns true if a "smile" message is left on screen for the caller to clear after the shot. */
-async function countdown(n){const el=$('#count'),C=S.ui.capture;el.hidden=false;
+async function countdown(n,cut){const el=$('#count'),C=S.ui.capture,tick=ms=>cut?Promise.race([wait(ms),cut.p]):wait(ms);el.hidden=false; /* cut: a retake offer; tapping it stops the countdown */
   for(let i=n;i>0;i--){el.innerHTML=`${C.getReady?`<small>${esc(C.getReady)}</small>`:''}<b>${i}${C.cdRing?'<i class="ring"></i>':''}</b>`;
-    el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');beep(i===1?988:740,.12);await wait(1000)}
-  if(C.smile){el.classList.remove('pop');el.innerHTML=`<b class="smile">${esc(C.smile)}</b>`;await wait(350);return true}
+    el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');beep(i===1?988:740,.12);await tick(1000);if(cut&&cut.hit){el.hidden=true;return false}}
+  if(C.smile){el.classList.remove('pop');el.innerHTML=`<b class="smile">${esc(C.smile)}</b>`;await tick(350);return true}
   el.hidden=true;return false}
 function flash(){if(S.ui.capture.flash){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}shutter()}
-async function burst(){
-  const {w,h}=LAYOUT.boom,fps=12,total=Math.round(num('boomSec')*fps),out=[];
+/* The small retake button (Settings → Modes → Retakes). No review screen, so nothing waits: it sits over the next countdown,
+   and only after the last shot does the booth pause (RETAKE_LAST_SEC) because there is no next countdown to share.
+   {hit} says it was tapped, {p} resolves then, close() takes the button away. Remotes and keyboards: Backspace, PageUp or ←. */
+const RETAKE_LAST_SEC=3;
+function retakeOffer(left,label){
+  const b=$('#retakeBtn');let tapped;const o={hit:false,p:new Promise(res=>{tapped=res})};
+  const tap=()=>{o.hit=true;o.close();tapped()};
+  const key=e=>{if(['Backspace','PageUp','ArrowLeft'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();tap()}};
+  o.close=()=>{b.hidden=true;b.onclick=null;b.classList.remove('timed');document.removeEventListener('keydown',key,true)};
+  b.textContent=`${label} (${left} left)`;b.hidden=false;b.onclick=e=>{e.stopPropagation();tap()};document.addEventListener('keydown',key,true);
+  return o;
+}
+async function retakeWindow(left,label){
+  const o=retakeOffer(left,label),b=$('#retakeBtn');b.style.setProperty('--sec',RETAKE_LAST_SEC+'s');void b.offsetWidth;b.classList.add('timed');
+  await Promise.race([wait(RETAKE_LAST_SEC*1000),o.p]);o.close();return o.hit;
+}
+/* puts a taken photo's thumbnail back to an empty slot when the guest retakes it */
+function resetThumb(i){const t=$('#thumbs').children[i];if(!t)return;const s=document.createElement('i');s.className='slot';s.style.cssText=t.style.cssText;t.replaceWith(s)}
+async function burst(k){
+  const w=Math.round(LAYOUT.boom.w*(k||1)),h=Math.round(LAYOUT.boom.h*(k||1)),fps=12,total=Math.round(num('boomSec')*fps),out=[];
   $('#rec').hidden=false;shutter();const t0=performance.now();
   for(let i=0;i<total;i++){const due=t0+i*1000/fps,now=performance.now();if(due>now)await wait(due-now);out.push(grab(w,h,filter))}
   $('#rec').hidden=true;beep(988,.15);return out;
@@ -3961,10 +4013,12 @@ function storyCodec(){ /* the first H.264 profile this laptop can encode at stor
   return storyCodecP;
 }
 class StoryComposer{
-  constructor(){this.cv=mk(STORY_W,STORY_H);this.x=this.cv.getContext('2d');this.bg=mk(54,96);this.bx=this.bg.getContext('2d')}
-  /* one picture the story way: a blurred, darkened copy fills the screen and the picture itself sits in the middle */
+  constructor(size,plain){this.w=size?size.w:STORY_W;this.h=size?size.h:STORY_H;this.plain=!!plain;this.cv=mk(this.w,this.h);this.x=this.cv.getContext('2d');this.bg=mk(54,96);this.bx=this.bg.getContext('2d')}
+  /* one picture the story way: a blurred, darkened copy fills the screen and the picture itself sits in the middle.
+     plain: the video has the picture's own shape, so it just fills it */
   compose(src){
     const sw=src.width,sh=src.height,x=this.x,b=this.bx;if(!sw||!sh)return;
+    if(this.plain){x.imageSmoothingQuality='high';x.drawImage(src,0,0,this.w,this.h);return}
     const kb=Math.max(54/sw,96/sh);b.drawImage(src,(54-sw*kb)/2,(96-sh*kb)/2,sw*kb,sh*kb);
     x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
     x.filter='blur(36px) saturate(1.15)';x.drawImage(this.bg,-80,-80,STORY_W+160,STORY_H+160);x.filter='none'; /* drawn oversize so the blur doesn't darken the edges */
@@ -3975,13 +4029,13 @@ class StoryComposer{
 }
 /* The encoder. With audioRate it also encodes the microphone's sound (AAC) into the same ordinary MP4, so phones and Instagram accept it. */
 class StoryVideo extends StoryComposer{
-  constructor(codec,bps,audioRate){
-    super();this.n=0;this.err=null;this.an=0;this.ar=audioRate||0;
-    const mo={target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:STORY_W,height:STORY_H,frameRate:STORY_FPS},fastStart:'in-memory'};
+  constructor(codec,bps,audioRate,size,plain){
+    super(size,plain);this.n=0;this.err=null;this.an=0;this.ar=audioRate||0;
+    const mo={target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:this.w,height:this.h,frameRate:STORY_FPS},fastStart:'in-memory'};
     if(this.ar)mo.audio={codec:'aac',numberOfChannels:1,sampleRate:this.ar};
     this.muxer=new Mp4Muxer.Muxer(mo);
     this.enc=new VideoEncoder({output:(chunk,meta)=>this.muxer.addVideoChunk(chunk,meta),error:e=>{this.err=e}});
-    this.enc.configure({codec,width:STORY_W,height:STORY_H,bitrate:bps||STORY_BPS,framerate:STORY_FPS,avc:{format:'avc'},latencyMode:'quality'});
+    this.enc.configure({codec,width:this.w,height:this.h,bitrate:bps||STORY_BPS,framerate:STORY_FPS,avc:{format:'avc'},latencyMode:'quality'});
     if(this.ar){this.aenc=new AudioEncoder({output:(chunk,meta)=>this.muxer.addAudioChunk(chunk,meta),error:e=>{this.err=e}});
       this.aenc.configure({codec:VIDEO_AAC,sampleRate:this.ar,numberOfChannels:1,bitrate:96000})}
   }
@@ -4000,11 +4054,13 @@ class StoryVideo extends StoryComposer{
   async addUntil(src,ms,over){const f=Math.round(ms*STORY_FPS/1000)-this.n;if(f<1)return;this.compose(src);if(over)this.x.drawImage(over,0,0,STORY_W,STORY_H);await this.push(f)} /* keeps a live recording in real time; over = the design drawn on top */
   async finish(){await this.enc.flush();if(this.aenc){await this.aenc.flush();this.aenc.close()}if(this.err)throw this.err;this.enc.close();this.muxer.finalize();return new Blob([this.muxer.target.buffer],{type:'video/mp4'})}
 }
-/* a short animation (each frame shown frameMs) as a story video, looped until it lasts at least 6 s (at most 15 s) so it doesn't flash past in a Story */
+/* a video the shape of the picture, as large as fits Full HD (either way up); H.264 needs even numbers */
+function ownSize(c){const land=c.width>=c.height,k=Math.min((land?STORY_H:STORY_W)/c.width,(land?STORY_W:STORY_H)/c.height),even=v=>Math.round(v*k/2)*2;return{w:even(c.width),h:even(c.height)}}
+/* a short animation (each frame shown frameMs) as an MP4 in its own shape (no blurred surround), looped until it lasts at least 6 s (at most 15 s) so it doesn't flash past in a Story */
 async function framesToStory(frames,frameMs,onProg){
   const codec=await storyCodec();if(!codec||!frames.length)return null;
   const loopMs=frames.length*frameMs,loops=Math.max(1,Math.min(Math.ceil(6000/loopMs),Math.floor(15000/loopMs)||1));
-  const sv=new StoryVideo(codec),total=loops*frames.length;let k=0;
+  const sv=new StoryVideo(codec,STORY_BPS,0,ownSize(frames[0]),true),total=loops*frames.length;let k=0;
   for(let l=0;l<loops;l++)for(const f of frames){await sv.add(f,frameMs);if(onProg)onProg(++k/total)}
   return sv.finish();
 }
@@ -4107,7 +4163,7 @@ async function recordVideo(plan,mic,overlay){
   if(sv){const t0=Date.now();while(adding&&Date.now()-t0<5000)await wait(10);if(svErr)throw svErr;return sv.finish()}
   if(rec.state!=='inactive')rec.stop();await rec.__stopped;return chunks.length?new Blob(chunks,{type:plan.type.split(';')[0]}):null;
 }
-async function runVideo(cd){
+async function runVideo(cd,left){
   const st=$('#status'),plan=await videoPlan();
   if(!plan)throw new Error('This window can\'t record video with sound.');
   await fontsReady();
@@ -4115,7 +4171,8 @@ async function runVideo(cd){
   if(!mic)toast('No microphone was found, so this video has no sound. Check Settings → Modes → Video message.');
   setStageAr(VIDEO_CAM);st.textContent=S.videoReady||'';
   let blob=null;
-  try{await countdown(cd);$('#count').hidden=true;blob=await recordVideo(plan,mic,videoOverlay(dl.qr))}
+  try{for(;;){await countdown(cd);$('#count').hidden=true;blob=await recordVideo(plan,mic,videoOverlay(dl.qr));
+      if(blob&&blob.size&&left>0&&await retakeWindow(left,S.ui.capture.retakeBtn||'Retake')){left--;st.textContent=S.videoReady||'';continue}break}}
   finally{if(mic)mic.getTracks().forEach(t=>t.stop())}
   if(!blob||!blob.size)throw new Error('The video could not be recorded.');
   $('#workMsg').textContent='Saving your video…';setProg(.6);go('work');
@@ -4127,17 +4184,19 @@ async function runVideo(cd){
 async function saveSession(item,dl){
   if(SERVER){$('#workMsg').textContent='Saving…';const ok=await upload(item);if(dl.local&&!ok)item.qrUrl=null}
   try{await idb.add(item)}catch(e){console.warn('Gallery save failed',e)}
-  if(S.autoDownload){download(item);item.extras.forEach((x,i)=>setTimeout(()=>download(item,x.part),400*(i+1)))}
+  if(S.autoDownload){download(item);item.extras.filter(x=>!x.qrOnly).forEach((x,i)=>setTimeout(()=>download(item,x.part),400*(i+1)))}
   showReview(item,'session');
   if(item.cloud==='pending')pushCloud(item);
-  if(S.ui.share.autoPrint&&item.kind==='photo')setTimeout(()=>printItem(item),700);
+  if(S.ui.share.autoPrint&&item.kind==='photo')setTimeout(()=>guestPrint(item),700);
 }
 const earlyOk=()=>mode==='video'?S.videoEarly:S.scribbleEarly; /* tap or remote to finish a scribble or a video message early */
 $('#stage').addEventListener('click',()=>{if(scribbleStop&&earlyOk())scribbleStop()});
 document.addEventListener('keydown',e=>{if(scribbleStop&&earlyOk()&&[' ','Enter','PageDown','ArrowRight'].includes(e.key)){e.preventDefault();scribbleStop()}});
 const setProg=p=>{$('#progBar').style.width=Math.round(p*100)+'%'};
 /* Live photo: keeps the last ~0.8 s of small frames during the countdown, then records ~0.8 s more after the shot. */
-const LIVE_MAX=720,LIVE_FPS=10;
+/* LIVE_MAX: longest side of a live print; a strip is drawn at its design size (about the 640×1920 video), not shrunk and enlarged again.
+   VID_K: how much larger than their design GIF and boomerang frames are drawn when they become MP4s (1440×1080 and 960×720) */
+const LIVE_MAX=1920,LIVE_FPS=10,VID_K={gif:1.8,boom:1.5};
 function startLive(r,k){
   const half=Math.max(3,Math.round(clampN(+S.liveSec||1.6,[.6,4])*LIVE_FPS/2)),LIVE_PRE=half,LIVE_POST=half;
   const w=Math.max(40,Math.round(r.w*k)),h=Math.max(40,Math.round(r.h*k)),buf=[];let post=-1,done;const p=new Promise(res=>{done=res});
@@ -4154,22 +4213,34 @@ async function runSession(){
   if(!SES.shot){SES.shot=true;SES.t=Date.now();const T0=getTpl(mode)||{};track('session_start',{mode,design:T0.name||'',tpl:T0.id||'',filter})}
   try{
     const cd=Math.round(num('countdown'));
-    if(mode==='video'){await runVideo(cd);return}
+    let left=Math.max(0,Math.round(+S.retakes||0)); /* retakes still allowed in this session, over all its photos */
+    if(mode==='video'){await runVideo(cd,left);return}
     const C=S.ui.capture,photoMode=PHOTO_MODES.includes(mode),live=!!S.livePhoto&&photoMode,clips=[];
     const L0=photoMode?dims(mode):null,liveK=L0?Math.min(1,LIVE_MAX/Math.max(L0.w,L0.h)):1;
     const scrib=mode==='scribble';let scribVid=null;
     let scribJob=null;if(scrib){scribJob=await scribblePhase(cd);grabFlip=!!S.scribbleFlip}
-    if(mode==='boom'){st.textContent=C.boomReady||'';await countdown(cd);$('#count').hidden=true;frames=await burst()}
+    if(mode==='boom'){for(;;){st.textContent=C.boomReady||'';await countdown(cd);$('#count').hidden=true;frames=await burst(await storyCodec()?VID_K.boom:1);
+        if(left>0){st.textContent='';if(await retakeWindow(left,C.retakeBtn||'Retake')){left--;continue}}break}}
     else{const rects=shotRects(mode),n=rects.length;
+      /* capture at the size the print is drawn (2× for 600 dpi): grabbed at the design size, photos were enlarged again and went soft */
+      let K=1;if(PRINT_MODES.includes(mode)){await ensurePrinters();K=printScale(printClass(printSpec(getTpl(mode))))}
+      else if(mode==='gif'&&await storyCodec())K=VID_K.gif; /* drawn at the MP4's size; the plain GIF fallback stays small */
+      const lastLabel=C.retakeLast||'Retake last photo';
+      const dropShot=j=>{frames.pop();delete clips[j];resetThumb(j);if(PHOTO_MODES.includes(mode))updateLivePrev(frames)};
+      let redo=false; /* no button while a photo is being redone, so a double tap can't throw away the one before too */
       for(let i=0;i<n;i++){
-        const r=rects[i];setStageAr(r);
+        const r=rects[i];
+        setStageAr(r);
         st.textContent=scrib?(S.scribbleFinalText||''):n>1?String(C.counter||'').replace(/\{n\}/g,i+1).replace(/\{total\}/g,n):'';
-        const rec=live?startLive(r,liveK):null;
-        try{await countdown(scrib?Math.round(num('scribbleFinalSec')):mode==='gif'&&i>0?Math.min(cd,2):cd)}catch(err){if(rec)rec.stop();throw err}
-        const still=canonActive(),shot=still?await canonShot(Math.round(r.w),Math.round(r.h),filter):grab(Math.round(r.w),Math.round(r.h),filter);
+        const undo=i>0&&left>0&&!redo?retakeOffer(left,lastLabel):null,rec=live?startLive(r,liveK):null;redo=false;
+        try{await countdown(scrib?Math.round(num('scribbleFinalSec')):mode==='gif'&&i>0?Math.min(cd,2):cd,undo)}catch(err){if(rec)rec.stop();throw err}
+        finally{if(undo)undo.close()}
+        if(undo&&undo.hit){if(rec)rec.stop();$('#count').hidden=true;left--;redo=true;dropShot(i-1);i-=2;continue} /* back to the photo before */
+        const still=canonActive(),sw=Math.round(r.w*K),sh=Math.round(r.h*K),shot=still?await canonShot(sw,sh,filter):grab(sw,sh,filter);
         if(!still)flash();$('#count').hidden=true;frames.push(shot);addThumb(i,shot);if(PHOTO_MODES.includes(mode))updateLivePrev(frames);
         if(rec){if(C.liveText)st.textContent=C.liveText;clips[i]=await rec.finish()}
-        else if(i<n-1)await wait(mode==='gif'?300:800)}}
+        if(i<n-1){if(!rec)await wait(mode==='gif'?300:800)}
+        else if(left>0){st.textContent='';if(await retakeWindow(left,lastLabel)){left--;redo=true;dropShot(i);i--}}}}
     await wait(500);
     $('#workMsg').textContent=mode==='gif'||mode==='boom'?'Making your animation…':'Developing your photos…';setProg(0);go('work');
     if(scribJob){$('#workMsg').textContent='Making your scribble video…';try{scribVid=await scribJob(p=>setProg(.8*p))}catch(e){console.warn(e);toast('The scribble video could not be made')}
@@ -4178,10 +4249,12 @@ async function runSession(){
     let blob,kind,pspec=null;
     const anim=mode==='gif'||mode==='boom',sid=newSid(),liveOk=live&&clips.length===frames.length&&clips.every(c=>c&&c.length);
     const vcodec=(anim||(photoMode&&S.photoGif)||liveOk)?await storyCodec():null,vx=vcodec?'mp4':'gif'; /* animations become story MP4s when possible */
-    const dl=deliveryFor(sid,anim?vx:'jpg',[photoMode&&S.photoGif&&'gif:'+vx,liveOk&&'live:'+vx,scribVid&&'video:'+extOf(scribVid)].filter(Boolean),anim?mode:'');
+    /* each strip photo also on its own, for the QR page: shota, shotb… (part names are letters only) */
+    const shotParts=photoMode&&S.photoShots?frames.map((f,i)=>'shot'+String.fromCharCode(97+i)):[];
+    const dl=deliveryFor(sid,anim?vx:'jpg',[photoMode&&S.photoGif&&'gif:'+vx,liveOk&&'live:'+vx,scribVid&&'video:'+extOf(scribVid),...shotParts.map(p=>p+':jpg')].filter(Boolean),anim?mode:'');
     grabFlip=null;
     if(anim){
-      const done=frames.map(f=>renderTpl(mode,[f],{qrUrl:dl.qr}));
+      const done=frames.map(f=>renderTpl(mode,[f],{qrUrl:dl.qr,scale:f.width/dims(mode).w})); /* as sharp as the frames were taken */
       const seq=mode==='boom'?done.concat(done.slice(1,-1).reverse()):done,w=seq[0].width,h=seq[0].height;
       let vid=null;if(vcodec){try{vid=await framesToStory(seq,mode==='boom'?80:600,setProg)}catch(e){console.warn('story video failed',e)}}
       if(vid)blob=vid;
@@ -4193,8 +4266,8 @@ async function runSession(){
       const c=renderTpl(mode,frames,{qrUrl:dl.qr,scale:pspec?pspec.k:1});setProg(.3);blob=await toBlob(c,'image/jpeg',.94);kind='photo'}
     const extras=[];
     if(photoMode&&S.photoGif){ /* bonus GIF that flips through the session's photos, framed by the GIF design */
-      $('#workMsg').textContent='Making your GIF…';const G=LAYOUT.gif;
-      const fr=frames.map(f=>{const c=mk(G.w,G.h);drawCover(c.getContext('2d'),f,0,0,G.w,G.h);return renderTpl('gif',[c],{qrUrl:dl.qr})});
+      $('#workMsg').textContent='Making your GIF…';const gk=vcodec?VID_K.gif:1,G={w:Math.round(LAYOUT.gif.w*gk),h:Math.round(LAYOUT.gif.h*gk)};
+      const fr=frames.map(f=>{const c=mk(G.w,G.h);c.getContext('2d').imageSmoothingQuality='high';drawCover(c.getContext('2d'),f,0,0,G.w,G.h);return renderTpl('gif',[c],{qrUrl:dl.qr,scale:gk})});
       const fms=Math.round(clampN(+S.gifFrameSec||.7,[.2,3])*1000);let vid=null;
       if(vcodec){try{vid=await framesToStory(fr,fms,q=>setProg(.3+.3*q))}catch(e){console.warn('story video failed',e)}}
       if(vid)extras.push({part:'gif',label:'GIF',blob:vid});
@@ -4210,6 +4283,7 @@ async function runSession(){
       else{const bytes=await encodeGif(bounce.length,lw,lh,i=>canvasData(bounce[i]),Math.round(100/LIVE_FPS),q=>setProg(.6+.4*q));extras.push({part:'live',label:'Live photo',blob:new Blob([bytes],{type:'image/gif'})})}
     }
     if(scribVid)extras.push({part:'video',label:'Scribble video',blob:scribVid});
+    for(let i=0;i<shotParts.length;i++)extras.push({part:shotParts[i],label:'Photo '+(i+1),blob:await toBlob(frames[i],'image/jpeg',.92),qrOnly:true}); /* qrOnly: not a tab on the booth's results screen */
     setProg(1);
     evStat('session',mode);
     const item={id:String(Date.now()),t:Date.now(),ev:S.eventId||'',ses:SES?SES.id:'',shots:frames.length,mode,kind,blob,extras,sid,qrUrl:dl.qr,cloudPath:dl.cloudPath||null,cloud:dl.cloudPath?'pending':null,cloudDone:{},
@@ -4259,11 +4333,15 @@ function printerCfgs(){
 async function ensurePrinters(){if(PRINTERS==null&&canDirect())await loadPrinters()}
 /* How much sharper than 300 dpi a print is drawn: the printer's chosen quality sets it (300×300 → 1×, 300×600 → 2×).
    A 2×6 strip is 600×1800 px at 1× and 1200×3600 px at 2×; the printer's 300×600 setting then uses all of its 600×3600 dots. */
-function printScale(cls){
-  if(!useDirect()||!PRINTERS)return 1;
-  const c=printerCfgs().find(c=>handles(c,cls)&&pinfo(c.name)&&(pinfo(c.name).qualities||[]).length);if(!c)return 1;
+/* The printer that takes this size and its chosen quality ({printer, q:{id,name,x,y}}), or null when no printer offers a quality. */
+function printQuality(cls){
+  if(!useDirect()||!PRINTERS)return null;
+  const c=printerCfgs().find(c=>handles(c,cls)&&pinfo(c.name)&&(pinfo(c.name).qualities||[]).length);if(!c)return null;
   const ql=pinfo(c.name).qualities,q=ql.find(x=>x.id===c.quality)||(c.quality==='fine'?ql[Math.min(1,ql.length-1)]:ql[0]);
-  const dpi=q?Math.max(+q.x||0,+q.y||0):0;return dpi>=450?2:1; /* 300 stays 1×, 600 is 2× (never more: the files get large) */
+  return q?{printer:c.name,q}:null;
+}
+function printScale(cls){
+  const pq=printQuality(cls),dpi=pq?Math.max(+pq.q.x||0,+pq.q.y||0):0;return dpi>=450?2:1; /* 300 stays 1×, 600 is 2× (never more: the files get large) */
 }
 const printClass=spec=>spec.strip?'2x6':PAPER_LIST[spec.paper].cls;
 function autoPickPrinter(){
@@ -4331,6 +4409,44 @@ async function calibrate(blob,cfg,cls){
   const dw=W*s,dh=H*s;x.drawImage(img,(W-dw)/2+k.x*px,(H-dh)/2+k.y*px,dw,dh);
   return toBlob(c,'image/jpeg',.95);
 }
+/* Print colour: dye-sub paper looks paler and softer than the screen, so each printer can boost what it prints. Saved photos are not touched. */
+const LOOK_OPEN=new Set(),SHARP={off:0,light:.5,medium:.9};
+const LOOKS={A:{b:100,c:100,s:100,sharp:'off'},B:{b:97,c:108,s:106,sharp:'light'},C:{b:95,c:114,s:110,sharp:'medium'}},LOOK_NAMES={A:'Off',B:'Gentle',C:'Rich'};
+const lookOf=c=>{const k=c&&c.look||{};return{b:clampN(+k.b||100,[90,115]),c:clampN(+k.c||100,[90,115]),s:clampN(+k.s||100,[90,115]),sharp:k.sharp in SHARP?k.sharp:'off'}};
+const lookOn=k=>k.b!==100||k.c!==100||k.s!==100||k.sharp!=='off';
+const lookSum=c=>{const k=lookOf(c),n=Object.keys(LOOKS).find(n=>['b','c','s','sharp'].every(f=>LOOKS[n][f]===k[f]));return'Print colour'+(lookOn(k)?' · '+(n?LOOK_NAMES[n]:'your own'):'')};
+function lookUi(c){const k=lookOf(c),num=(f,l,v)=>`<label class="slr">${l}<span class="slrow"><button type="button" class="nudge" data-nudge="${f}" data-d="-1" aria-label="Less">−</button><input type="range" data-pf="${f}" value="${v}" min="90" max="115" step="1"><button type="button" class="nudge" data-nudge="${f}" data-d="1" aria-label="More">+</button><output>${v} %</output></span></label>`;
+  return `<details class="paperx" data-lookfor="${esc(c.name)}" ${LOOK_OPEN.has(c.name)?'open':''}><summary>${lookSum(c)}</summary>
+    <p class="hint">If prints look paler or softer than the screen: take one session, print the colour test strip, then choose the panel you like best. Only what this printer prints changes.</p>
+    <div class="btnrow"><button data-pa="looktest">Print colour test strip</button>${Object.keys(LOOKS).map(n=>`<button data-pa="look" data-look="${n}">Use ${n} · ${LOOK_NAMES[n]}</button>`).join('')}</div>
+    ${num('lookb','Brightness',k.b)}
+    ${num('lookc','Contrast',k.c)}
+    ${num('looks','Colour strength',k.s)}
+    <label>Sharpen<select data-pf="looksharp">${Object.keys(SHARP).map(v=>`<option value="${v}" ${k.sharp===v?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
+  </details>`}
+/* the look applied to a canvas, as a new one: brightness, contrast and colour, then an unsharp mask */
+function lookCanvas(src,k){
+  const W=src.width,H=src.height,c=mk(W,H),x=c.getContext('2d',{willReadFrequently:true});
+  x.filter=`brightness(${k.b}%) contrast(${k.c}%) saturate(${k.s}%)`;x.drawImage(src,0,0);x.filter='none';
+  const amt=SHARP[k.sharp];if(!amt)return c;
+  const t=mk(W,H),tx=t.getContext('2d',{willReadFrequently:true});tx.filter='blur(1px)';tx.drawImage(c,0,0);
+  const im=x.getImageData(0,0,W,H),d=im.data,soft=tx.getImageData(0,0,W,H).data;
+  for(let i=0;i<d.length;i+=4)for(let j=i;j<i+3;j++)d[j]+=amt*(d[j]-soft[j]);
+  x.putImageData(im,0,0);return c;
+}
+async function applyLook(blob,cfg){const k=lookOf(cfg);return lookOn(k)?toBlob(lookCanvas(await blobImgOnce(blob),k),'image/jpeg',.95):blob}
+/* One strip with the same photo three times (the first photo of the newest strip), as A, B and C */
+async function printLookTest(cfg){
+  const it=(await idb.all()).filter(i=>i.kind==='photo'&&PRINT_MODES.includes(i.mode)&&i.blob).sort((a,b)=>b.t-a.t)[0];
+  if(!it){toast('Take one photo session first, then print the colour test');return}
+  const img=await blobImgOnce(it.blob),r=slotsOf(it.mode)[0],q=img.width/dims(it.mode).w;
+  const c=mk(1200,3600),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,3600);x.imageSmoothingQuality='high';
+  const crop=mk(Math.round(r.w*q),Math.round(r.h*q));crop.getContext('2d').drawImage(img,r.x*q,r.y*q,r.w*q,r.h*q,0,0,crop.width,crop.height);
+  Object.keys(LOOKS).forEach((n,i)=>{const y=60+i*1160,w=1080,h=1000,s=mk(w,h);drawCover(s.getContext('2d'),crop,0,0,w,h);
+    x.drawImage(lookCanvas(s,LOOKS[n]),60,y);x.fillStyle='#1d1620';x.textAlign='center';x.font='600 60px Outfit, sans-serif';x.fillText(n+' · '+LOOK_NAMES[n],600,y+h+80)});
+  const sh=await composeSheet(c,{paper:'4x6',strip:true,copies:2,k:2});
+  await sendPrint(sh.blob,sh.cls,Object.assign({},cfg,{look:null}),sh.cut); /* the panels carry their own look: the saved one must not be added on top */
+}
 /* 4×6 (or a strip) with a centre cross and millimetre rulers from every edge */
 function calSheetCanvas(strip){
   const W=strip?600:1800,H=strip?1800:1200,c=mk(W,H),x=c.getContext('2d'),px=300/25.4;
@@ -4366,6 +4482,7 @@ function prCard(c,i,used){
     ${dn}
     <div style="display:flex;flex-direction:column;gap:10px">${papers}</div>
     ${calUi(c,inf)}
+    ${lookUi(c)}
     <div class="btnrow"><button data-pa="test">Print a test page (4×6)</button>${inf&&inf.cut?'<button data-pa="teststrip">Print a strip test (two strips)</button>':''}<button data-pa="clear">Clear stuck jobs</button><button data-pa="remove">Remove</button></div>
   </div>`;
 }
@@ -4418,6 +4535,7 @@ async function sendPrint(blob,cls,only,cut){
     if((inf.qualities||[]).length)q.push('quality='+enc(cfg.quality||'std')); /* strips cut at every quality (tested at 300×300 and 300×600) */
   }
   toast(`Printing on ${cfg.name}…`);
+  try{blob=await applyLook(blob,cfg)}catch(e){console.warn('print colour',e)}
   try{blob=await calibrate(blob,cfg,cls)}catch(e){console.warn('calibration',e)} /* this printer's offset and size, if set */
   try{const r=await(await fetch('/api/print?'+q.join('&'),{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob})).json();
     if(r.ok){toast('Sent to the printer');return true}lastPrintErr=String(r.error||'unknown error').slice(0,160);toast('Print failed: '+(r.error||'unknown error'));return false}
@@ -4448,15 +4566,15 @@ async function printStripTest(cfg){
 let printURL=null;
 async function printItem(it){
   if(it.kind!=='photo')return;
-  if(useDirect()){if(await directPrint(it))evStat('print',null,Math.round(num('printCopies'))||1);return}
+  if(useDirect()){const ok=await directPrint(it);if(ok)evStat('print',null,Math.round(num('printCopies'))||1);return ok} /* true when it was sent */
   try{
     const img0=await blobImg(it.blob),sh=await composeSheet(img0,itemSpec(it,img0)),img=sh.blob?await blobImg(sh.blob):img0;
     const kk=itemSpec(it,img0).k||1,url=img.src,wIn=+(img.width/(300*kk)).toFixed(2),hIn=+(img.height/(300*kk)).toFixed(2); /* a sheet drawn at 600 dpi is still the same paper */
     if(img!==img0)URL.revokeObjectURL(img0.src);if(printURL)URL.revokeObjectURL(printURL);printURL=url; /* keep only the picture on the print page */
     $('#pageSize').textContent=`@page{size:${wIn}in ${hIn}in;margin:0}`;
     const p=$('#printImg');p.style.width=wIn+'in';p.style.height=hIn+'in';
-    p.onload=()=>setTimeout(()=>{track('print',{ok:true,copies:1,printer:'Print dialog',paper:sizeClass(wIn,hIn),method:'dialog'},{ses:it.ses||'',sid:it.sid||''});try{window.print();evStat('print',null,1)}catch(e){toast('Printing is not available in this browser')}},60);
-    p.src='';p.src=url;
+    return await new Promise(done=>{p.onload=()=>setTimeout(()=>{track('print',{ok:true,copies:1,printer:'Print dialog',paper:sizeClass(wIn,hIn),method:'dialog'},{ses:it.ses||'',sid:it.sid||''});try{window.print();evStat('print',null,1);done(true)}catch(e){toast('Printing is not available in this browser');done(false)}},60);
+    p.onerror=()=>done(false);p.src='';p.src=url});
   }catch(e){toast('Could not prepare the print')}
 }
 
@@ -4558,6 +4676,12 @@ async function detectServer(){
   if(/^https?:$/.test(location.protocol)){try{const r=await fetch('/api/info',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.app==='lepetique')SERVER=j}}catch(e){}}
   renderDelivery();syncBrand();syncPin();setTimeout(statFlush,1000);
   if(SERVER&&SERVER.features&&SERVER.features.appWindow&&!window.__ping){window.__ping=setInterval(()=>fetch('/api/ping',{method:'POST'}).catch(()=>{}),5000);fetch('/api/ping',{method:'POST'}).catch(()=>{})}
+  /* Edge ignores --start-fullscreen when it is already running (a second window, the tray, startup boost), so the window can open
+     with a title bar and the taskbar showing. A page may only go full screen after a tap or key, so the first one does it (once, so Esc still works). */
+  if(SERVER&&SERVER.features&&SERVER.features.appWindow&&SERVER.features.fullscreen&&!window.__fsOnce){window.__fsOnce=1;
+    const go=()=>{removeEventListener('pointerdown',go,true);removeEventListener('keydown',go,true);const d=document.documentElement;
+      if(!document.fullscreenElement&&(outerWidth<screen.width||outerHeight<screen.height)&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})};
+    addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)}
 }
 function guestBase(){
   if(!SERVER)return'';let h;
@@ -4729,7 +4853,7 @@ async function renderCloud(){
   const parts=[];
   if(!c)parts.push('Enter your Supabase project URL and publishable key, then tap <b>Test connection</b>.');
   else parts.push(`Photos go to <b>${esc(c.bucket)}/${esc(cloudFolder())}/</b>.`);
-  if(c&&!viewerBase()&&(S.modes.scribble||S.livePhoto||S.photoGif))parts.push('<span style="color:var(--warn,#ffcf6b)">⚠ No guest page address yet, so each QR opens only the main picture: the scribble video, live photo and GIF are uploaded but guests can\'t reach them. Set up the guest page (README: "One QR for the photo, live photo, GIF and video").</span>');
+  if(c&&!viewerBase()&&(S.modes.scribble||S.livePhoto||S.photoGif||S.photoShots))parts.push('<span style="color:var(--warn,#ffcf6b)">⚠ No guest page address yet, so each QR opens only the main picture: the scribble video, live photo, GIF and separate photos are uploaded but guests can\'t reach them. Set up the guest page (README: "One QR for the photo, live photo, GIF and video").</span>');
   if(n)parts.push(`<b>${n}</b> photo${n===1?' is':'s are'} waiting to upload.`);
   if(lastCloudErr)parts.push(`<span style="color:var(--bad,#ff9b9b)">${esc(lastCloudErr)}</span>`);
   if(SERVER)parts.push(`Copies are also saved on this laptop in <b>${esc(SERVER.dir)}</b>.`);
@@ -4779,13 +4903,17 @@ function showReview(it,ctx){current=it;reviewCtx=ctx;view='main';renderReview();
     track('session_done',{mode:it.mode,design:T.name||'',shots:it.shots||0,dur:Math.round((Date.now()-SES.t)/1000),qr:!!itemUrl(it)},{sid:it.sid||''});
     if($('#qrBox').innerHTML)track('qr_shown',{},{sid:it.sid||''})}}
 function renderReview(){
-  const it=current,ctx=reviewCtx,parts=partsOf(it);if(!parts.some(p=>p.part===view))view='main';
+  const it=current,ctx=reviewCtx,parts=partsOf(it).filter(p=>!p.qrOnly);if(!parts.some(p=>p.part===view))view='main';
   if(resultURL)URL.revokeObjectURL(resultURL);const vb=partBlob(it,view),isVid=/^video\//.test(vb.type),rv=$('#resultVid');resultURL=URL.createObjectURL(vb);
   $('#result').hidden=isVid;rv.hidden=!isVid;
   if(isVid){rv.muted=!(it.kind==='video'&&view==='main');rv.src=resultURL;rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{})})}else{ /* a video message plays with its sound; the guest tapped to get here, so the browser allows it */rv.pause();rv.removeAttribute('src');$('#result').src=resultURL}
   $('#views').innerHTML=parts.length>1?parts.map(p=>`<button data-view="${p.part}" role="tab" aria-pressed="${p.part===view}">${esc(viewLabel(p))}</button>`).join(''):'';
   const U=S.ui.share,L=U.labels,B=U.btn,sess=ctx==='session',A=[];
-  if(it.kind==='photo'&&view==='main'&&(B.print||!sess))A.push(['print',L.print||'Print']);
+  if(it.kind==='photo'&&view==='main'){const g=guestPrints.get(it)||{n:0};
+    if(!sess)A.push(['print',L.print||'Print']);
+    else if(g.busy)A.push(['print',g.n?L.printAgain||'Print again':L.print||'Print','',true]);
+    else if(g.n){if(g.n<=reprintMax())A.push(['print',L.printAgain||'Print again'])} /* the first print, then the extra ones allowed */
+    else if(B.print)A.push(['print',L.print||'Print'])}
   if(B.save||!sess)A.push(['save',L.save||'Save to device']);
   if(canShare(it)&&(B.share||!sess))A.push(['share',L.share||'Share']);
   if(sess){if(B.retake)A.push(['retake',L.retake||'Go again']);A.push(['done',L.done||'Done','primary'])}else A.push(['delete','Delete','danger'],['back','Back to gallery','primary']);
@@ -4793,13 +4921,24 @@ function renderReview(){
   $('.review').classList.toggle('hasqr',!!$('#qrBox').innerHTML);setQrStatus(it);
   const sub=$('#qrBox').innerHTML?U.subQr:U.subNoQr;
   $('#reviewHead').innerHTML=sess?`${U.title?`<h2>${esc(fillTokens(U.title))}</h2>`:''}${sub?`<p>${esc(fillTokens(sub))}</p>`:''}`:`<h2>${esc(MODES[it.mode]?modeName(it.mode):'Photo')}</h2><p>${esc(new Date(it.t).toLocaleString())}</p>`;
-  $('#actions').innerHTML=A.map(([k,l,c])=>`<button class="act ${c||''}" data-a="${k}">${ICON[k]}${l}</button>`).join('');
+  $('#actions').innerHTML=A.map(([k,l,c,off])=>`<button class="act ${c||''}" data-a="${k}"${off?' disabled':''}>${ICON[k]}${l}</button>`).join('');
+}
+/* A guest's prints on the results screen, auto print included: one, then up to "reprints" more. Failed prints don't count.
+   Prints from the gallery are for staff and aren't limited. */
+const guestPrints=new WeakMap(),reprintMax=()=>Math.max(0,Math.round(+S.reprints||0));
+async function guestPrint(it){
+  const g=guestPrints.get(it)||{n:0,busy:false};if(g.busy||g.n>reprintMax())return;
+  guestPrints.set(it,g);g.busy=true;
+  const redraw=()=>{if(current===it&&reviewCtx==='session'&&screen==='review')renderReview()};redraw();
+  let ok=false;try{ok=await printItem(it)}catch(e){console.warn('print',e);toast('Could not print')}
+  if(ok){g.n++;await wait(5000)} /* held for a moment, so a double tap can't use up the extra print */
+  g.busy=false;redraw();
 }
 const viewLabel=p=>p.part==='main'?(S.ui.share.viewNames.main||p.label):(S.ui.share.viewNames[p.part]||p.label);
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b||!current)return;view=b.dataset.view;renderReview();setQrStatus(current)});
 $('#actions').addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!current)return;const a=b.dataset.a;
   if(reviewCtx==='session'&&(a==='save'||a==='share'))track(a,{view},{ses:current.ses||'',sid:current.sid||''});
-  if(a==='print')printItem(current);else if(a==='save')download(current,view);else if(a==='share')shareItem(current,view);
+  if(a==='print'){if(reviewCtx==='session')guestPrint(current);else printItem(current)}else if(a==='save')download(current,view);else if(a==='share')shareItem(current,view);
   else if(a==='retake'){endSes('retake');openReady(current.mode)}else if(a==='done')goAttract('done');else if(a==='back')openGallery();
   else if(a==='delete'){if(b.dataset.armed){try{await idb.rm(current.id)}catch(e){}openGallery()}else{b.dataset.armed=1;b.lastChild.textContent='Tap again to delete'}}});
 
@@ -4904,7 +5043,21 @@ $('#updRestart').addEventListener('click',async()=>{if(busy||!(await updPost('/a
   $('#updRestart').hidden=true;$('#updInfo').textContent='Restarting the booth… a new window opens in a few seconds.';setTimeout(()=>{try{window.close()}catch(e){}},2500)});
 
 function openAdmin(tab){adminOpen=true;fillForm();$('#admin').hidden=false;showSettingsTab(typeof tab==='string'?tab:settingsTab);listCams();listMics();syncCamera();renderUpdates();dbCheck(true);detectServer().then(()=>{loadUpdates();renderAnalytics();listCams();loadCanonSettings();loadPrinters().then(()=>{renderPrinting();refreshStatuses();loadDrivers()});loadWin();renderFolder()})}
-function camInfoText(){const t=stream&&stream.getVideoTracks()[0];return t&&cam.videoWidth?`Now using: ${canonActive()?'Canon over USB (live view; photos at full resolution)':t.label||'camera'} at ${cam.videoWidth}×${cam.videoHeight}.`:''}
+const camFpsNow=()=>{const t=stream&&stream.getVideoTracks()[0];try{return t&&t.getSettings?Math.round(t.getSettings().frameRate||0):0}catch(e){return 0}};
+function camInfoText(){const t=stream&&stream.getVideoTracks()[0],fps=canonActive()?0:camFpsNow();return t&&cam.videoWidth?`Now using: ${canonActive()?'Canon over USB (live view; photos at full resolution)':t.label||'camera'} at ${cam.videoWidth}×${cam.videoHeight}${fps?`, ${fps} fps`:''}.`:''}
+/* the frame rates this camera can really do (it reports its limit); Canon live view runs at Canon's own speed */
+function renderCamFps(){
+  const sel=$('#camFpsSel'),hint=$('#camFpsHint');if(!sel)return;
+  const canon=canonActive()||S.cameraId===CANON_ID,max=camCaps&&camCaps.max,cur=String(S.camFps||'');
+  const opts=[['','Automatic']].concat([15,24,25,30,50,60,90,120,144,240].filter(n=>max?n<=max:n<=60).map(n=>[String(n),n+' fps']));
+  if(max)opts.push(['max',`Fastest this camera can do (${max} fps)`]);
+  if(cur&&!opts.some(o=>o[0]===cur))opts.push([cur,cur==='max'?'Fastest this camera can do':`${cur} fps (this camera: up to ${max||'?'})`]);
+  sel.innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');sel.value=cur;sel.disabled=canon;
+  const now=canon?0:camFpsNow();
+  hint.textContent=canon?'Canon live view runs at Canon\'s own speed, so this choice is not used.':
+    (max?`This camera can do up to ${max} fps.`:'This camera doesn\'t say its limit.')+(now?` Now running at ${now} fps.`:'')+' Most screens show 60 pictures a second and guests\' videos save at 30, so higher numbers mainly help a smooth live view. Some cameras lower their resolution to go faster.';
+  const el=$('#camInfo');if(el&&el.textContent)el.textContent=camInfoText();
+}
 function renderFolder(){const b=$('#folderBox');if(!SERVER){b.hidden=true;return}b.hidden=false;
   $('#folderPath').innerHTML=`<b>${esc(SERVER.dir)}</b>${S.eventFolders?`\\${esc(slug(S.eventName))}`:''}\\<i>date</i>`;$('#folderPick').hidden=!(SERVER.features&&SERVER.features.print)}
 async function setFolder(body){try{const r=await(await fetch('/api/photosdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
@@ -4920,7 +5073,7 @@ function renderScribSize(){const el=$('#scribbleSize');if(!el)return;const s=Mat
 function fillForm(){
   $$('#admin [data-k]').forEach(el=>{const v=S[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v});renderScribSize();syncLockFields();
   $('#autoPrintChk').checked=!!S.ui.share.autoPrint;$('#printBtnChk').checked=S.ui.share.btn.print!==false; /* both live here only: Customise booth screens → Results just points to this tab */
-  renderNight();renderFontList();ftSel=FILTERS[ftSel]?ftSel:'none';renderFilterMgr();applyLive($('#ftPrev'),ftSel);syncModeOptions();renderEvents();
+  renderNight();renderCamFps();renderFontList();ftSel=FILTERS[ftSel]?ftSel:'none';renderFilterMgr();applyLive($('#ftPrev'),ftSel);syncModeOptions();renderEvents();
   $('#modeChecks').innerHTML=MODE_ORDER.map(m=>`<label class="chk"><input type="checkbox" data-mode="${m}" ${S.modes[m]?'checked':''}> ${MODES[m].t}</label>`).join('');
   const r=$('#resetBtn');delete r.dataset.armed;r.textContent='Reset settings';renderDelivery();renderPrinting();$('#camInfo').textContent=camInfoText();
 }
@@ -4941,7 +5094,7 @@ $('#admin').addEventListener('input',e=>{const el=e.target;
     if(k==='eventName'){clearTimeout(useT);useT=setTimeout(trackEventUse,2000)}
     if(/^(pin|password|lockType)$/.test(k)){syncPin();syncLockFields()}
     if(/^scribble(Sec|Speed|Quality)$/.test(k))renderScribSize();
-    if(k==='printMode')renderPrinting();if(k==='eventFolders'||k==='eventName')renderFolder();if(k==='camRes')startCamera();if(k==='camRot')camTransform();
+    if(k==='printMode')renderPrinting();if(k==='eventFolders'||k==='eventName')renderFolder();if(k==='camRes'||k==='camFps')startCamera();if(k==='camRot')camTransform();
     if(/^qrHost/.test(k)){$('#customHostL').hidden=S.qrHost!=='custom';clearTimeout(srvT);srvT=setTimeout(renderServer,k==='qrHostCustom'?500:0)}
     if(k==='delivery'){cloudTestUrl='';$('#testQr').innerHTML='';renderDelivery();if(v==='cloud')syncCloud(true)}
     if(/^cloud|^eventName$/.test(k)){cloudTestUrl='';clearTimeout(srvT);srvT=setTimeout(renderCloud,400)}}
@@ -5049,9 +5202,9 @@ $('#ftEdit').addEventListener('click',e=>{const b=e.target.closest('button');if(
 /* ---------- saved events ----------
    The live settings S always hold the event in use. Other events are kept as snapshots in S.events[id].data;
    a snapshot also keeps the event's fixed-name pictures under ev_<id>:<key>. Switching saves one and loads the other. */
-const EVENT_KEYS=['eventName','eventSub','showDate','accent','font','tplPreset','modes','countdown','gifFrames','boomSec','livePhoto','liveSec','photoGif','gifFrameSec',
+const EVENT_KEYS=['eventName','eventSub','showDate','accent','font','tplPreset','modes','countdown','gifFrames','boomSec','livePhoto','liveSec','photoGif','photoShots','gifFrameSec',
   'scribbleSec','scribbleFinalSec','scribbleSpeed','scribbleQuality','scribbleFlip','scribbleEarly','scribbleReady','scribbleText','scribbleFinalText','tpls','tplSel','tpl','ui','cloudFolder'];
-const evPicKeys=()=>['logo','ui_bg_start','ui_bg_pick','ui_bg_capture','ui_bg_share'].concat(MODE_ORDER.map(m=>'ui_card_'+m));
+const evPicKeys=()=>['logo','ui_bg_start','ui_bg_pick','ui_bg_capture','ui_bg_share','ui_bg_all'].concat(MODE_ORDER.map(m=>'ui_card_'+m));
 const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 function evStat(kind,mode,n){
   const e=S.events&&S.events[S.eventId];if(!e)return;const s=e.stats=e.stats||{sessions:0,byMode:{},prints:0};
@@ -5162,14 +5315,20 @@ $('#prList').addEventListener('change',e=>{const el=e.target,card=el.closest('.p
   else if(f==='finish')c.finish=el.value;else if(f==='quality')c.quality=el.value;
   else if(/^cal[xys]$/.test(f)){c.cal=Object.assign(calOf(c),{[f[3]]:Number(el.value)||(f==='cals'?100:0)});c.cal=calOf(c);el.value=c.cal[f[3]];
     const sum=card.querySelector('[data-calfor] summary');if(sum){const t=document.createElement('div');t.innerHTML=calUi(c,pinfo(c.name));sum.textContent=t.querySelector('summary').textContent}}
+  else if(/^look(b|c|s|sharp)$/.test(f)){c.look=Object.assign(lookOf(c),{[f.slice(4)]:f==='looksharp'?el.value:Number(el.value)});c.look=lookOf(c);
+    const sum=card.querySelector('[data-lookfor] summary');if(sum)sum.textContent=lookSum(c)}
   saveSettings();if(f==='on'||f==='size')renderPrinting()});
-$('#prList').addEventListener('input',e=>{const el=e.target;if(el.type==='range'&&/^cal[xys]$/.test(el.dataset.pf)){const o=el.closest('.slr').querySelector('output');if(o)o.textContent=calTxt(el.dataset.pf,el.value)}}); /* the number follows the slider while it moves; it is saved when released (change) */
+$('#prList').addEventListener('input',e=>{const el=e.target;if(el.type==='range'&&/^cal[xys]$/.test(el.dataset.pf)){const o=el.closest('.slr').querySelector('output');if(o)o.textContent=calTxt(el.dataset.pf,el.value)}
+  else if(el.type==='range'&&/^look/.test(el.dataset.pf)){const o=el.closest('.slr').querySelector('output');if(o)o.textContent=el.value+' %'}}); /* the number follows the slider while it moves; it is saved when released (change) */
 $('#prList').addEventListener('click',e=>{const n=e.target.closest('[data-nudge]');if(!n)return;const s=n.closest('.slr').querySelector('input[type=range]'),v=Math.round((+s.value+ +n.dataset.d)*10)/10;s.value=Math.min(+s.max,Math.max(+s.min,v));s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))});
-$('#prList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.calfor!=null){d.open?CAL_OPEN.add(d.dataset.calfor):CAL_OPEN.delete(d.dataset.calfor)}},true);
+$('#prList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.calfor!=null){d.open?CAL_OPEN.add(d.dataset.calfor):CAL_OPEN.delete(d.dataset.calfor)}
+  else if(d.dataset&&d.dataset.lookfor!=null){d.open?LOOK_OPEN.add(d.dataset.lookfor):LOOK_OPEN.delete(d.dataset.lookfor)}},true);
 $('#prList').addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b)return;const card=b.closest('.prc'),i=+card.dataset.i,c=printerCfgs()[i];if(!c)return;
   if(b.dataset.pa==='remove'){printerCfgs().splice(i,1);saveSettings();renderPrinting()}
   else if(b.dataset.pa==='test')printTest(c);
   else if(b.dataset.pa==='teststrip')printStripTest(c);
+  else if(b.dataset.pa==='looktest')printLookTest(c);
+  else if(b.dataset.pa==='look'){c.look=Object.assign({},LOOKS[b.dataset.look]);saveSettings();LOOK_OPEN.add(c.name);renderPrinting();toast('Print colour: '+LOOK_NAMES[b.dataset.look])}
   else if(b.dataset.pa==='calsheet')sendPrint(await toBlob(calSheetCanvas(false),'image/jpeg',.95),'4x6',c);
   else if(b.dataset.pa==='calstrip'){const sh=await composeSheet(calSheetCanvas(true),{paper:'4x6',strip:true,copies:2});sendPrint(sh.blob,sh.cls,c,sh.cut)}
   else if(b.dataset.pa==='calreset'){delete c.cal;saveSettings();CAL_OPEN.add(c.name);renderPrinting();toast('Calibration reset')}
@@ -5213,7 +5372,7 @@ $('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.datase
   S=JSON.parse(JSON.stringify(DEF));S.tpl={};S.tpls={};S.tplSel={};S.ui=deepMerge(DEF_UI,{});S.events=keepEv;S.eventId=keepId;Object.assign(S,me); /* other saved events survive a reset */
   if(S.events&&S.events[S.eventId])S.events[S.eventId].stats=S.events[S.eventId].stats;ensureEvents();syncCustomFonts();syncCustomFilters();saveSettings();applyTheme();fillForm();toast('Settings reset')});
 function tplAssetKeys(T){const k=[tplKey(T,'bg'),tplKey(T,'ov')];(T.els||[]).forEach(e=>{if(e.type==='sticker')k.push('st_'+e.id)});return k}
-function assetKeys(){const k=new Set(['logo','ui_bg_start','ui_bg_pick','ui_bg_capture','ui_bg_share']);MODE_ORDER.forEach(m=>k.add('ui_card_'+m));
+function assetKeys(){const k=new Set(['logo','ui_bg_start','ui_bg_pick','ui_bg_capture','ui_bg_share','ui_bg_all']);MODE_ORDER.forEach(m=>k.add('ui_card_'+m));
   MODE_ORDER.forEach(m=>tplList(m).forEach(T=>tplAssetKeys(T).forEach(x=>k.add(x))));
   Object.values((S.ui&&S.ui.deco)||{}).forEach(L=>(L||[]).forEach(d=>{if(d.type==='image')k.add('dz_'+d.id)}));
   return [...k]}
@@ -5337,8 +5496,9 @@ function paperUi(T){
   const P=PAPER_LIST[spec.paper],shape=Math.abs((dw/dh)/(P.w/P.h)-1)>.04&&Math.abs((dw/dh)/(P.h/P.w)-1)>.04;
   const note=spec.strip?(spec.copies===2?'Each print is one 4×6 sheet with two 2×6 strips; the printer cuts it down the middle (DNP printers: the 2-inch cut is turned on for you). Guests still get a single strip.':'Each print is one 4×6 sheet with a single strip on the left half.')
     :`Each print is one ${P.l} sheet.${shape&&!spec.strip?' This design is a different shape from the paper, so it prints centred with white margins.':''}`;
+  const pq=printQuality(printClass(spec)),qline=pq?`<p class="hint">Print quality: <b>${esc(pq.q.name)}</b> on ${esc(pq.printer)}. Change it in Settings → Printing.</p>`:'';
   const kk=printScale(printClass(spec)),sharp=kk>1?`<p class="hint">The printer is set to its sharper quality, so this design prints at <b>${Math.round(d.w*kk)}×${Math.round(d.h*kk)} px</b> (${spec.strip?'each strip, ':''}${kk*300} dpi) instead of ${d.w}×${d.h}. Nothing moves; photos and an overlay made at that bigger size keep their detail.</p>`:'';
-  h+=`<details ${bits.length?'open':''} class="paperx"><summary>Extra options</summary>${bits.join('')||'<p class="hint">No extra options for this size.</p>'}</details><p class="hint">${note}</p>${sharp}
+  h+=`<details ${bits.length?'open':''} class="paperx"><summary>Extra options</summary>${bits.join('')||'<p class="hint">No extra options for this size.</p>'}</details><p class="hint">${note}</p>${qline}${sharp}
     <p class="hint">Sheet preview</p><canvas data-sheetprev class="sheetprev" aria-label="Preview of one printed sheet"></canvas>`;
   return h;
 }
@@ -5704,11 +5864,34 @@ const UI_THEMES={
   blush:{l:'Blush',bg:'#f8e3e1',panel:'#fff5f3',ink:'#4b2230',mute:'#8f6470',accent:'#c9566f',accentInk:'#ffffff'},
   sunny:{l:'Sunny',bg:'#ffd23f',panel:'#fff3c4',ink:'#1a1a1a',mute:'#5b5340',accent:'#1a1a1a',accentInk:'#ffd23f'},
   mono:{l:'Mono',bg:'#0d0d0d',panel:'#1c1c1c',ink:'#ffffff',mute:'#9a9a9a',accent:'#ffffff',accentInk:'#111111'}};
+/* Backgrounds: every screen has its own (S.ui.<screen>.bg). Screens ticked in the "Share this background with" list show one shared background
+   instead (S.ui.bgAll, on when two or more are ticked); an unticked screen has bgOwn=true and keeps its own. Choose design uses Choose mode's. */
+const BG_SCREENS=[['start','Start','ui_bg_start'],['pick','Choose mode & Choose design','ui_bg_pick'],['capture','Camera','ui_bg_capture'],['share','Results','ui_bg_share']];
+const bgShared=k=>!!(S.ui.bgAll&&S.ui.bgAll.on)&&!S.ui[k].bgOwn;
+const bgFields=(sc,asset,camera)=>[{t:'bgshare',sc,asset,camera}];
+/* a tick changed: gather screens into the shared background, or give one its own again (looking the same until edited) */
+async function bgShareSet(tab,k,on){
+  const U=S.ui,A=U.bgAll=U.bgAll||{},cur=A.on?BG_SCREENS.map(s=>s[0]).filter(bgShared):[],assetOf=key=>BG_SCREENS.find(s=>s[0]===key)[2];
+  const takeShared=async key=>{U[key].bg=Object.assign({},U[key].bg,{type:A.type,c1:A.c1,c2:A.c2,dim:A.dim});if(A.type==='image')await copyStored('ui_bg_all',assetOf(key))};
+  if(on){
+    if(!cur.length){ /* nothing shared yet: this screen's background becomes the shared one */
+      const b=U[tab].bg||{};
+      if(k===tab){toast('Tick another screen to give it this same background');return dzPanel()}
+      if(b.type==='camera'){toast("The live camera can't be shared: pick another background first");return dzPanel()}
+      Object.assign(A,{type:b.type||'theme',c1:b.c1,c2:b.c2,dim:b.dim});if(b.type==='image')await copyStored(assetOf(tab),'ui_bg_all');
+      BG_SCREENS.forEach(([key])=>{U[key].bgOwn=!(key===tab||key===k)});A.on=true;
+    }else U[k].bgOwn=false;
+  }else{
+    if(!cur.includes(k))return;
+    await takeShared(k);U[k].bgOwn=true;
+    if(cur.length-1<2){for(const r of cur)if(r!==k)await takeShared(r);A.on=false;BG_SCREENS.forEach(([key])=>{U[key].bgOwn=false})} /* one screen alone isn't sharing */
+  }
+  designTouch();dzChanged(true)}
 const TOK='Use {event}, {tagline} and {date} to fill in from your event settings.';
 function dzSections(tab){
   const fonts=[['','Same as the print title']].concat(Object.keys(FONTS).map(f=>[f,f])),allFonts=Object.keys(FONTS).map(f=>[f,f]);
   if(tab==='start')return[
-    ['Background',[{t:'bg',k:'ui.start.bg',camera:true,asset:'ui_bg_start'}]],
+    ['Background',bgFields('start','ui_bg_start',true)],
     ['Words',[{t:'text',k:'ui.start.kicker',l:'Small line above the title',hint:TOK},{t:'text',k:'ui.start.title',l:'Title'},{t:'font',k:'ui.start.titleFont',l:'Title font',o:fonts},
       {t:'range',k:'ui.start.titleSize',l:'Title size',min:3,max:20,step:.5},{t:'color',k:'ui.start.titleColor',l:'Title colour'},{t:'color',k:'ui.start.subColor',l:'Other text colour'},
       {t:'text',k:'ui.start.sub',l:'Line under the title'},
@@ -5728,15 +5911,16 @@ function dzSections(tab){
     ['Heading',[{t:'text',k:'ui.pick.title',l:'Heading'},{t:'text',k:'ui.pick.back',l:'Back button text'},
       {t:'select',k:'ui.pick.cols',l:'Cards per row',o:[['auto','Automatic'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']]}]],
 
-    ['Background',[{t:'bg',k:'ui.pick.bg',asset:'ui_bg_pick'}]],
+    ['Background',bgFields('pick','ui_bg_pick')],
     ['Cards',[{t:'color',k:'ui.pick.cardBg',l:'Card colour',def:()=>S.ui.theme.panel},{t:'color',k:'ui.pick.cardInk',l:'Card text',def:()=>S.ui.theme.ink},{t:'color',k:'ui.pick.iconColor',l:'Icon colour',def:()=>S.accent},
       {t:'check',k:'ui.pick.showIcons',l:'Show icons'},{t:'check',k:'ui.pick.showDesc',l:'Show descriptions'},{t:'check',k:'ui.pick.showKeys',l:'Show keyboard numbers'}]],
     ['Mode names',[{t:'hint',l:'To rename a mode or change its description, click its card in the preview: the name and description are under "Inside the card". Turn modes on or off in Settings → Modes.'}]]];
   if(tab==='design')return[
     ['Heading',[{t:'text',k:'ui.pick.designTitle',l:'Heading'},{t:'text',k:'ui.pick.back',l:'Back button text'},{t:'check',k:'ui.pick.showDesignNames',l:'Show design names'},
-      {t:'hint',l:'Guests see this screen when you offer more than one design for a mode (template editor → Design). The background and card colours are shared with the Choose mode screen.'}]]];
+      {t:'hint',l:'Guests see this screen when you offer more than one design for a mode (template editor → Design). The background and card colours are shared with the Choose mode screen.'}]],
+    ['Background',bgFields('pick','ui_bg_pick')]];
   if(tab==='capture')return[
-    ['Screen',[{t:'bg',k:'ui.capture.bg',asset:'ui_bg_capture'},{t:'check',k:'ui.capture.showTitle',l:'Show the mode name at the top'},
+    ['Screen',[...bgFields('capture','ui_bg_capture'),{t:'check',k:'ui.capture.showTitle',l:'Show the mode name at the top'},
       {t:'text',k:'ui.capture.startText',l:'Start button',half:true},{t:'text',k:'ui.capture.boomStart',l:'Start button (boomerang)',half:true,if:()=>S.modes.boom},
       {t:'select',k:'ui.capture.side',l:'Show beside the camera',o:[['thumbs','Small thumbnail of each shot'],['preview','Live print preview (fills in as photos are taken)'],['none','Nothing']]},
       {t:'select',k:'ui.capture.previewSide',l:'Print preview on the',o:[['right','Right'],['left','Left']],half:true},{t:'range',k:'ui.capture.stageSize',l:'Camera size',min:40,max:100,u:'%'},
@@ -5747,21 +5931,28 @@ function dzSections(tab){
       {t:'text',k:'ui.capture.counter',l:'Shot counter',hint:'{n} is the current shot and {total} is the number of shots.'},
       {t:'text',k:'ui.capture.boomReady',l:'Boomerang: before recording',half:true,if:()=>S.modes.boom},{t:'text',k:'ui.capture.boomText',l:'Boomerang: while recording',half:true,if:()=>S.modes.boom},
       {t:'btn',id:'dzCdTest',l:'Preview the countdown'}]],
+    ['Retakes',[{t:'range',k:'retakes',l:'Retakes per session (0 = off)',min:0,max:10,step:1},
+      {t:'text',k:'ui.capture.retakeLast',l:'Photos: button',half:true},{t:'text',k:'ui.capture.retakeBtn',l:'Boomerang and video: button',half:true},
+      {t:'hint',l:'A small button shows during the next countdown, and for 3 seconds after the last photo. The number is the total for one visit, over all its photos.'}]],
     ['Filters',[{t:'check',k:'ui.capture.showFilters',l:'Let guests choose a filter'},{t:'checks',k:'ui.capture.filters',o:Object.entries(FILTERS).map(([k,f])=>[k,f.l])},
       {t:'hint',l:'Only ticked filters are offered. If guests can\'t choose, the first ticked one is used.'}]],
     ['Flash and sound',[{t:'check',k:'ui.capture.flash',l:'Screen flash when a photo is taken'},{t:'color',k:'ui.capture.flashColor',l:'Flash colour',if:()=>S.ui.capture.flash},{t:'check',k:'sound',l:'Countdown beeps and shutter sound'}]]];
   if(tab==='share')return[
-    ['Screen',[{t:'bg',k:'ui.share.bg',asset:'ui_bg_share'},{t:'select',k:'ui.share.photoSide',l:'Photo on the',o:[['left','Left'],['right','Right']]},{t:'text',k:'ui.share.title',l:'Heading',hint:TOK},{t:'text',k:'ui.share.subQr',l:'Message when a QR code is shown'},{t:'text',k:'ui.share.subNoQr',l:'Message without a QR code'}]],
+    ['Screen',[...bgFields('share','ui_bg_share'),{t:'select',k:'ui.share.photoSide',l:'Photo on the',o:[['left','Left'],['right','Right']]},{t:'text',k:'ui.share.title',l:'Heading',hint:TOK},{t:'text',k:'ui.share.subQr',l:'Message when a QR code is shown'},{t:'text',k:'ui.share.subNoQr',l:'Message without a QR code'}]],
     ['Photo, GIF and live switcher',[{t:'text',k:'ui.share.viewNames.main',l:'Print',ph:'Photo',half:true},{t:'text',k:'ui.share.viewNames.gif',l:'GIF',half:true,if:()=>S.photoGif},{t:'text',k:'ui.share.viewNames.live',l:'Live photo',half:true,if:()=>S.livePhoto},
       {t:'hint',l:'Shown when a session also makes a GIF or live photo (Settings → Modes → Photo extras).'}]],
     ['QR code',[{t:'text',k:'qrText',l:'Text under the QR code'},{t:'range',k:'ui.share.qrSize',l:'QR code size',min:120,max:360,u:'px'},
       {t:'hint',l:'Choose how guests download (online or local Wi-Fi) in Settings → Sharing.'}]],
-    ['Buttons',['print','save','share','retake'].flatMap(b=>b==='print'?[{t:'text',k:'ui.share.labels.print',l:'“Print” button label'},{t:'hint',l:'Whether the Print button shows, and automatic printing, are set in one place: Settings → Printing.'}]
+    ['Buttons',['print','save','share','retake'].flatMap(b=>b==='print'?[{t:'text',k:'ui.share.labels.print',l:'“Print” button label',half:true},{t:'text',k:'ui.share.labels.printAgain',l:'“Print again” label',half:true},{t:'hint',l:'Whether the Print button shows, and automatic printing, are set in one place: Settings → Printing.'}]
       :[{t:'check',k:`ui.share.btn.${b}`,l:`Show “${({save:'Save to device',share:'Share',retake:'Go again'})[b]}”`,half:true},
       {t:'text',k:`ui.share.labels.${b}`,l:'Label',half:true}]).concat([{t:'text',k:'ui.share.labels.done',l:'Finish button'}])],
     ['Automatic',[
       {t:'range',k:'ui.share.returnAfter',l:'Go back to the start screen after (seconds)',min:0,max:300,step:5},{t:'hint',l:'0 uses the idle time from Settings, with at least 75 seconds while a QR code is showing.'}]]];
+  const own=siteOn()&&!siteFollows(),web=siteFollows()?[{t:'hint',l:"Using your website's colours. Choosing a colour or a quick look below switches this off for this event."}]
+    :own?[{t:'hint',l:"Using your own colours for this event, not your website's."},{t:'btn',id:'dzSiteBack',l:"Use my website's colours again"}]
+    :[{t:'hint',l:"Your website's colours aren't being used here (they are off in Settings, or not loaded yet)."}];
   return[
+    ['Website colours',web],
     ['Quick looks',[{t:'themes'}]],
     ['Fonts by type',[{t:'font',k:'ui.theme.font',l:'Everyday text',o:Object.keys(FONTS).map(f=>[f,f])},
       {t:'font',k:'ui.theme.headFont',l:'Headings',o:[['','Automatic (Slight, if uploaded)'],['body','Same as everyday text']].concat(Object.keys(FONTS).map(f=>[f,f]))},
@@ -5771,6 +5962,7 @@ function dzSections(tab){
       {t:'color',k:'ui.theme.btn2Ink',l:'Other buttons text',def:()=>S.ui.theme.ink},{t:'btn',id:'dzClearType',l:'Use the theme colours again'}]],
     ['Colours',[{t:'color',k:'accent',l:'Main buttons and highlights'},{t:'color',k:'ui.theme.accentInk',l:'Text on accent',def:'#ffffff'},{t:'color',k:'ui.theme.bg',l:'Background'},{t:'color',k:'ui.theme.panel',l:'Cards and buttons'},
       {t:'color',k:'ui.theme.ink',l:'Main text'},{t:'color',k:'ui.theme.mute',l:'Secondary text'}]],
+    ['Backgrounds',[{t:'hint',l:"Backgrounds are set on each screen's tab, where you tick which screens share one."}]],
     ['Shape',[{t:'range',k:'ui.theme.radius',l:'Corner roundness',min:0,max:40,u:'px'}]],
     ['Start over',[{t:'btn',id:'dzReset',l:'Reset all booth screens to default'}]]];
 }
@@ -5792,11 +5984,14 @@ function dzField(f){
       return h}
     case 'hint':return `<p class="hint">${f.l}</p>`;
     case 'btn':return `<div class="btnrow"><button class="mini" id="${f.id}">${esc(f.l)}</button></div>`;
+    case 'bgshare':{const sh=bgShared(f.sc);
+      return `<p class="hint">Share this background with:</p>`+BG_SCREENS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-bgshare="${k}" data-bgtab="${f.sc}" ${bgShared(k)?'checked':''}> ${l}${k===f.sc?' (this screen)':''}</label>`).join('')+
+        (sh?dzField({t:'bg',k:'ui.bgAll',asset:'ui_bg_all'})+'<p class="hint">Changing it here changes every ticked screen.</p>':dzField({t:'bg',k:`ui.${f.sc}.bg`,camera:f.camera,asset:f.asset})+'<p class="hint">Only this screen. Tick a screen above to give it this same background.</p>')}
     case 'themes':return `<div class="themes">${Object.entries(UI_THEMES).map(([k,t])=>`<button class="preset" data-uitheme="${k}"><i><b style="background:${t.bg}"></b><b style="background:${t.panel}"></b><b style="background:${t.accent}"></b></i>${t.l}</button>`).join('')}</div>`;
   }
   return '';
 }
-function dzTabs(){$('#dzTabs').innerHTML=[['start','Start'],['pick','Choose mode'],['design','Choose design'],['capture','Camera'],['share','Results'],['theme','Colours & fonts']].map(([k,l])=>`<button class="tab" role="tab" data-dzt="${k}" aria-selected="${k===DZ.tab}">${l}</button>`).join('')}
+function dzTabs(){$('#dzTabs').innerHTML=[['start','Start'],['pick','Choose mode'],['design','Choose design'],['capture','Camera'],['share','Results'],['theme','Colours & text']].map(([k,l])=>`<button class="tab" role="tab" data-dzt="${k}" aria-selected="${k===DZ.tab}">${l}</button>`).join('')}
 function decoSection(){
   const k=DZ.tab;if(!DECO_SCREEN[k])return'';const L=(S.ui.deco[k]=S.ui.deco[k]||[]),d=DZ.sel&&DZ.sel.kind==='deco'?L.find(x=>x.id===DZ.sel.id):null;
   let h=d?`<section><h3>${esc(decoLabel(d))}</h3>`:'';
@@ -5918,11 +6113,12 @@ $('#dzPanel').addEventListener('input',e=>{
   const out=el.closest('.rng');if(out)out.querySelector('output').textContent=Math.round(+el.value*100)/100;
   setP(k,v);if(k==='accent')syncBrand();dzChanged(el.tagName==='SELECT'||el.type==='checkbox');
 });
-$('#dzPanel').addEventListener('change',async e=>{const el=e.target;if(el.dataset.dzasset&&el.files&&el.files[0]){const f=el.files[0];el.value='';if(await setAsset(el.dataset.dzasset,f))dzChanged(true)}});
+$('#dzPanel').addEventListener('change',async e=>{const el=e.target;if(el.dataset.bgshare)return bgShareSet(el.dataset.bgtab,el.dataset.bgshare,el.checked);if(el.dataset.dzasset&&el.files&&el.files[0]){const f=el.files[0];el.value='';if(await setAsset(el.dataset.dzasset,f))dzChanged(true)}});
 $('#dzPanel').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.uitheme){const t=UI_THEMES[b.dataset.uitheme];Object.assign(S.ui.theme,{bg:t.bg,panel:t.panel,ink:t.ink,mute:t.mute,accentInk:t.accentInk});S.accent=t.accent;syncBrand();return dzChanged(true)}
   if(b.dataset.dzrm){await delAsset(b.dataset.dzrm);return dzChanged(true)}
+  if(b.id==='dzSiteBack'){S.accent=DEF.accent;['bg','panel','ink','mute','accentInk'].forEach(k=>{S.ui.theme[k]=DEF_UI.theme[k]});syncBrand();return dzChanged(true)}
   if(b.id==='dzCdTest'){if(busy||screen!=='ready')return;busy=true;try{const smile=await countdown(Math.min(3,Math.round(num('countdown'))));flash();$('#count').hidden=true}finally{busy=false}return}
   if(b.id==='dzReset'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to reset every screen';return}const keepAccent=S.accent;S.ui=deepMerge(DEF_UI,{});S.accent=keepAccent;toast('Booth screens reset');return dzChanged(true)}
 });
