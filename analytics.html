@@ -284,6 +284,7 @@ async function saveJobs(list){
   const all=PREFS.currency?list.concat([Object.assign({},PREFS,{id:PREFS_ID})]):list;
   if(MODE==='local'){const r=await fetch('/api/stats/jobs',{method:'POST',headers:{'X-Pin':encodeURIComponent(PIN),'Content-Type':'application/json'},body:JSON.stringify(all)});if(!r.ok)throw new Error('Could not save')}
   else await rpc('jobs_save',{p_jobs:all});
+  if(ALL)ALL=build(DATA.events); /* a renamed or deleted event changes the names the records show */
 }
 async function setCurrency(c){
   c=cleanCur(c);if(!c||c===CUR)return;
@@ -298,7 +299,7 @@ function build(events){
   const map=new Map(),walks=[];let inUse=null;
   const get=k=>{let s=map.get(k);if(!s){s={id:k,ids:[],printOk:0,printFail:0,copies:0,saves:0,shares:0,qrShown:false,qrOpen:0,downloads:0,upFail:0,fails:[],printers:{}};map.set(k,s)}return s};
   for(const e of events){
-    if(e.type==='walkaway'){walks.push(e);continue}
+    if(e.type==='walkaway'){walks.push(Object.assign({},e,{event:evName(e.event)}));continue} /* a copy: the record keeps the booth's name */
     if(e.type==='event_use'){if(boothKeep(e.booth||'')&&(!inUse||e.ts>=inUse.ts))inUse=e;continue} /* the booth says which saved event it is using */
     const k=e.ses||bySid.get(e.sid);if(!k)continue;
     const s=get(k),d=e.d||{};s.ids.push(e.id);
@@ -312,16 +313,16 @@ function build(events){
       case 'download':s.downloads++;break;
       case 'save':s.saves++;break;
       case 'share':s.shares++;break;
-      case 'upload_fail':s.upFail++;s.fails.push({ts:e.ts,kind:'Upload',msg:d.reason||'Upload failed',event:e.event});break;
+      case 'upload_fail':s.upFail++;s.fails.push({ts:e.ts,kind:'Upload',msg:d.reason||'Upload failed',event:evName(e.event)});break;
       case 'print':
         if(d.ok){s.printOk++;s.copies+=num(d.copies)||1;const p=d.printer||'Unknown printer';s.printers[p]=(s.printers[p]||0)+(num(d.copies)||1)}
-        else{s.printFail++;s.fails.push({ts:e.ts,kind:'Print',msg:d.err||'Print failed',event:e.event})}
+        else{s.printFail++;s.fails.push({ts:e.ts,kind:'Print',msg:d.err||'Print failed',event:evName(e.event)})}
         break;
     }
   }
   const sessions=[...map.values()].filter(s=>s.start).map(s=>{
     const d=s.start.d||{};
-    s.ts=s.start.ts;s.event=s.start.event||'';s.mode=d.mode||'';s.design=d.design||'';
+    s.ts=s.start.ts;s.event=evName(s.start.event);s.mode=d.mode||'';s.design=d.design||'';
     s.status=s.done?'done':s.abandon?'abandon':(Date.now()-s.ts<10*60000?'live':'abandon');
     s.total=s.end&&s.end.d?num(s.end.d.total):null;
     s.shoot=s.done&&s.done.d&&s.done.d.dur!=null?num(s.done.d.dur):null;
@@ -330,7 +331,7 @@ function build(events){
     return s;
   }).sort((a,b)=>a.ts-b.ts);
   /* with a booth chosen, every tab shows only that booth's sessions */
-  return{sessions:sessions.filter(s=>boothKeep(s.start.booth||'')),walks:walks.filter(w=>boothKeep(w.booth||'')),inUse:inUse?String((inUse.d&&inUse.d.name)||inUse.event||''):''};
+  return{sessions:sessions.filter(s=>boothKeep(s.start.booth||'')),walks:walks.filter(w=>boothKeep(w.booth||'')),inUse:inUse?evName((inUse.d&&inUse.d.name)||inUse.event):''};
 }
 
 /* ---------- filters ---------- */
@@ -345,6 +346,12 @@ function range(){
 }
 const eventSel=()=>$('#fEvent').value;
 const sameEv=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+/* Records carry the booth's event name. An event renamed here remembers its old names (was), so they follow it;
+   an event that has the name now keeps it. */
+function evName(n){
+  n=String(n||'');if(DATA.jobs.some(j=>sameEv(j.name,n)))return n;
+  const j=DATA.jobs.find(x=>(x.was||[]).some(w=>sameEv(w,n)));return j?j.name:n;
+}
 function filtered(ignoreEvent){
   const[a,b]=range(),ev=ignoreEvent?'':eventSel();
   return{
@@ -553,7 +560,7 @@ function renderSessions(){
 /* Compare → Remove: every record of the event (all dates, not only the range shown) and, if asked, its money entry */
 async function removeEvent(name){
   const ses=ALL.sessions.filter(s=>sameEv(s.event,name)),job=DATA.jobs.find(j=>sameEv(j.name,name));
-  const rec=[...new Set(ses.flatMap(s=>s.ids).concat(DATA.events.filter(e=>sameEv(e.event,name)).map(e=>e.id)).filter(Boolean))];
+  const rec=[...new Set(ses.flatMap(s=>s.ids).concat(DATA.events.filter(e=>sameEv(evName(e.event),name)).map(e=>e.id)).filter(Boolean))];
   const msg=t=>{const m=$('#cmpMsg');if(m)m.textContent=t};
   if(!rec.length&&!job)return;
   if(!confirm(`Remove "${name}" from the analytics?\n\n${ses.length} session${ses.length===1?'':'s'} (all dates) will no longer be counted. The booth's photos are never touched. This can't be undone.`))return;
@@ -655,7 +662,7 @@ function openJob(id){
   const draw=()=>{
     const ses=type==='session',v=k=>esc(j[k]||'');
     f.innerHTML=`<h2>${isNew?'Add an event':'Edit event'}</h2>
-    <label>Event name (same as the booth's event name)<input type="text" name="name" list="evNames" value="${esc(j.name)}" required></label><datalist id="evNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <label>Event name (same as the booth's event name)<input type="text" name="name" list="evNames" value="${esc(j.name)}" required></label><datalist id="evNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${isNew?'':'<div class="hint">A new name shows on every tab here. The booth keeps its own name.</div>'}
     <div class="two"><label>Event date<input type="date" name="date" value="${v('date')}"></label><label>Client<input type="text" name="client" value="${v('client')}"></label></div>
     <label>Type of event<select name="type" id="jobType"><option value="private" ${ses?'':'selected'}>Private event (a package price, with add-ons)</option><option value="session" ${ses?'selected':''}>Session-based (a price for each session)</option></select></label>
     ${ses?`<div class="two"><label>Price per session (${esc(CUR)})<input type="number" step="any" min="0" name="sprice" value="${v('sprice')}"></label><label>Prints included in each session<input type="number" step="1" min="0" name="included" value="${v('included')}"></label></div>
@@ -695,8 +702,10 @@ function openJob(id){
     o.costs=costs.filter(c=>c.l||num(c.a)).map(c=>({l:String(c.l||'').trim(),a:num(c.a)}));
     o.addons=addons.filter(c=>c.l||num(c.a)).map(c=>({l:String(c.l||'').trim(),a:num(c.a)}));
     if(!o.name){$('#jobErr').textContent='Give the event a name.';return}
-    const list=DATA.jobs.filter(x=>x.id!==j.id).concat([o]);
-    try{await saveJobs(list);$('#jobDlg').close();render()}catch(er){$('#jobErr').textContent='Could not save: '+er.message}
+    const old=DATA.jobs.find(x=>x.id===j.id),was=(old?[old.name].concat(old.was||[]):[]).filter((n,i,a)=>n&&!sameEv(n,o.name)&&a.findIndex(m=>sameEv(m,n))===i);
+    if(was.length)o.was=was;
+    const shown=old&&sameEv(eventSel(),old.name),list=DATA.jobs.filter(x=>x.id!==j.id).concat([o]);
+    try{await saveJobs(list);$('#jobDlg').close();if(shown){const s=$('#fEvent');s.add(new Option(o.name,o.name));s.value=o.name}render()}catch(er){$('#jobErr').textContent='Could not save: '+er.message}
   };
   $('#jobDlg').showModal();
 }
@@ -708,7 +717,7 @@ function exportRecords(){
   const[a,b]=range(),ev=eventSel();
   const rows=[['Time','Event','Type','Session','Photo id','Details']];
   const mine=BOOTH?new Set([...ALL.sessions.flatMap(s=>s.ids),...ALL.walks.map(w=>w.id)]):null;
-  DATA.events.filter(e=>e.ts>=a&&e.ts<=b&&(!ev||sameEv(e.event,ev))&&(!mine||mine.has(e.id))).forEach(e=>rows.push([new Date(e.ts).toISOString(),e.event,e.type,e.ses,e.sid,e.d?JSON.stringify(e.d):'']));
+  DATA.events.filter(e=>e.ts>=a&&e.ts<=b&&(!ev||sameEv(evName(e.event),ev))&&(!mine||mine.has(e.id))).forEach(e=>rows.push([new Date(e.ts).toISOString(),evName(e.event),e.type,e.ses,e.sid,e.d?JSON.stringify(e.d):'']));
   download('booth-records.csv',csv(rows));
 }
 function exportSummary(){
