@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.8.4',db:4,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.5',db:4,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6329,20 +6329,20 @@ async function designDown(c){
   const st=designSt();
   const r=await fetch(`${c.url}/rest/v1/rpc/booth_designs_from_web`,{method:'POST',headers:cloudHeaders(c,{'Content-Type':'application/json'}),body:JSON.stringify({p_since:st.webTs,p_booth:boothIdentity().id})}); /* versions saved for this booth */
   if(!r.ok)return;const rows=await r.json();if(!Array.isArray(rows)||!rows.length)return;
-  rows.sort((a,b)=>a.ts-b.ts);
+  rows.sort((a,b)=>a.ts-b.ts);const first=!st.webTs; /* the first read from this project */
   for(const row of rows){
     const eid=row.event_id,e=S.events&&S.events[eid];
     if(!e&&row.data&&row.data._copy){if(!await designAdopt(c,st,row))return;continue} /* an event copied here from another booth */
     if(!e){st.webTs=Math.max(st.webTs,row.ts);continue} /* an event this booth doesn't have (deleted here: it doesn't come back) */
     const cur=eid===S.eventId;if(cur&&!designIdle())return; /* wait until no guest or settings screen is open */
     const rec=st.ev[eid]||(st.ev[eid]={});
-    if((rec.upTs||0)>row.ts){st.webTs=Math.max(st.webTs,row.ts);saveSettings();continue} /* the booth saved a newer version: the newest wins */
+    /* A save in the online editor always wins: comparing times failed when the laptop's clock ran ahead of Supabase's, and the
+       "(before web edit)" copies it used to keep piled up as extra events. The booth's own version went up just before (designUp)
+       and stays in the online history. Only the first read from a project (webTs 0, for example after a move) skips web
+       versions older than the booth's own, so old ones don't replace newer designs. */
+    if(first&&(rec.upTs||0)>row.ts){st.webTs=Math.max(st.webTs,row.ts);saveSettings();continue}
     try{
       if(cur)await snapshotEvent();
-      if(rec.webSig!==designSig(eid)){ /* the booth changed this event since it last took a web version: keep that copy as a saved event */
-        const bid='e'+Date.now().toString(36)+'b';
-        S.events[bid]={id:bid,name:`${e.name||S.eventName} (before web edit)`,created:Date.now(),data:clone(e.data||{}),stats:{sessions:0,byMode:{},prints:0}};
-        for(const k of evPicKeys()){try{const b=await idb.get(picKey(eid,k));if(b)await idb.set(`ev_${bid}:${k}`,b)}catch(x){}}}
       rec.assets=await designDownload(c,eid,row.assets,rec.assets);
       for(const k of evPicKeys()){if(!(row.assets||{})[k]){try{await idb.del(picKey(eid,k))}catch(x){}delete (rec.assets||{})[k]}}
       const d=dropGridSingle(row.data||{}); /* an old web version may still carry Grid and Single designs */
@@ -6353,7 +6353,7 @@ async function designDown(c){
       if(cur){S.ui=deepMerge(DEF_UI,S.ui);S.tpl=isObj(S.tpl)?S.tpl:{};S.tpls=isObj(S.tpls)?S.tpls:{};S.tplSel=isObj(S.tplSel)?S.tplSel:{};
         await syncCustomFonts();await loadCustomFonts();saveSettings();await afterEventChange()}
       else saveSettings();
-      rec.sig=rec.webSig=designSig(eid);st.webTs=Math.max(st.webTs,row.ts);saveSettings();
+      rec.sig=designSig(eid);st.webTs=Math.max(st.webTs,row.ts);saveSettings();
       toast(`Designs updated from the web: ${e.name}`);if(adminOpen)renderEvents();
     }catch(x){console.warn('web design',x);cloudLog('could not take over the web design: '+(x.message||x));return}
   }
@@ -6371,7 +6371,7 @@ async function designAdopt(c,st,row){
     data.modes=Object.assign({},DEF.modes,data.modes||{});data.ui=deepMerge(DEF_UI,data.ui);
     const name=String(data.eventName||row.name||'Event').slice(0,60);data.eventName=name;
     S.events[eid]={id:eid,name,created:Date.now(),data,stats:{sessions:0,byMode:{},prints:0}};
-    rec.sig=rec.webSig=designSig(eid);rec.upTs=row.ts;st.webTs=Math.max(st.webTs,row.ts);
+    rec.sig=designSig(eid);rec.upTs=row.ts;st.webTs=Math.max(st.webTs,row.ts);
     await syncCustomFonts();await loadCustomFonts();saveSettings();
     toast(`New event from ${from}: ${name}. Switch to it in Settings → Event.`);if(adminOpen)renderEvents();
     return true;
