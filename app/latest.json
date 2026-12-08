@@ -1,10 +1,10 @@
 {
-    "app":  "2.8.2",
-    "db":  3,
+    "app":  "2.8.4",
+    "db":  4,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.8.2.zip",
-    "sha256":  "cad995a36c31e4aa7f791137e03c767aadd17243dfc3ee81f04c9f8f64eeb08e",
-    "size":  236824,
-    "date":  "2026-12-06",
-    "notes":  "The download page has moved to /downloads/ and now matches your website. Update checks never offer an older version."
+    "file":  "LePetique-2.8.4.zip",
+    "sha256":  "710b32b72839aa03fc6e3b10a55c4e9f6a4b3847f83181879c4d3cdb5827f89f",
+    "size":  254821,
+    "date":  "2026-12-08",
+    "notes":  "Copy an event to another booth from the online design editor. Analytics can join an event renamed on the booth."
 }
