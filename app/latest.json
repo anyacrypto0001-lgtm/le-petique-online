@@ -1,10 +1,10 @@
 {
-    "app":  "2.8.4",
+    "app":  "2.8.5",
     "db":  4,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.8.4.zip",
-    "sha256":  "710b32b72839aa03fc6e3b10a55c4e9f6a4b3847f83181879c4d3cdb5827f89f",
-    "size":  254821,
+    "file":  "LePetique-2.8.5.zip",
+    "sha256":  "8c026a6e6dcd33c30906b0bc04a0249a4f47d0197e6bb08afb16601214f78f03",
+    "size":  254934,
     "date":  "2026-12-08",
-    "notes":  "Copy an event to another booth from the online design editor. Analytics can join an event renamed on the booth."
+    "notes":  "Saving a design in the online editor now always updates the booth\u0027s event, without making extra \u0027(before web edit)\u0027 copies."
 }
