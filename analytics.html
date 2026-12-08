@@ -281,7 +281,7 @@ async function loadData(){
 }
 async function saveJobs(list){
   DATA.jobs=list;
-  const all=PREFS.currency?list.concat([Object.assign({},PREFS,{id:PREFS_ID})]):list;
+  const all=Object.keys(PREFS).some(k=>k!=='id')?list.concat([Object.assign({},PREFS,{id:PREFS_ID})]):list; /* the shared choices: currency, joined events */
   if(MODE==='local'){const r=await fetch('/api/stats/jobs',{method:'POST',headers:{'X-Pin':encodeURIComponent(PIN),'Content-Type':'application/json'},body:JSON.stringify(all)});if(!r.ok)throw new Error('Could not save')}
   else await rpc('jobs_save',{p_jobs:all});
   if(ALL)ALL=build(DATA.events); /* a renamed or deleted event changes the names the records show */
@@ -347,10 +347,44 @@ function range(){
 const eventSel=()=>$('#fEvent').value;
 const sameEv=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 /* Records carry the booth's event name. An event renamed here remembers its old names (was), so they follow it;
-   an event that has the name now keeps it. */
+   an event that has the name now keeps it. Names an owner joined after a rename on the booth (PREFS.joins) follow too. */
 function evName(n){
-  n=String(n||'');if(DATA.jobs.some(j=>sameEv(j.name,n)))return n;
-  const j=DATA.jobs.find(x=>(x.was||[]).some(w=>sameEv(w,n)));return j?j.name:n;
+  n=String(n||'');
+  for(let i=0;i<5;i++){ /* a join can lead to another; the limit stops two that point at each other */
+    if(DATA.jobs.some(j=>sameEv(j.name,n)))return n;
+    const j=DATA.jobs.find(x=>(x.was||[]).some(w=>sameEv(w,n)));if(j)return j.name;
+    const m=(PREFS.joins||[]).find(x=>sameEv(x.from,n));if(!m)return n;n=m.to;
+  }
+  return n;
+}
+/* Events renamed on the booth. Its event_use records say which booth event was in use and what it was called, so a session
+   belongs to the one in use when it started. Offered only when every session under a name came from one booth event. */
+function boothRenames(){
+  const use={},now={},seen=new Map();
+  for(const e of DATA.events.slice().sort((a,b)=>a.ts-b.ts)){
+    const b=e.booth||'',d=e.d||{};
+    if(e.type==='event_use'&&d.eid){use[b]=b+'|'+d.eid;const n=String(d.name||'').trim();if(n)now[use[b]]=n}
+    else if(e.type==='session_start'){const n=String(e.event||'').trim(),k=n.toLowerCase();if(!n)continue;
+      if(!seen.has(k))seen.set(k,{from:n,ids:new Set()});seen.get(k).ids.add(use[b]||'')}
+  }
+  return[...seen.values()].filter(s=>s.ids.size===1).map(s=>({from:s.from,to:now[[...s.ids][0]]}))
+    .filter(r=>r.to&&!sameEv(evName(r.from),evName(r.to))&&!(PREFS.apart||[]).some(x=>sameEv(x.from,r.from)&&sameEv(x.to,r.to)));
+}
+/* Compare → Join them, Keep apart, Separate */
+async function joinEvents(how,from,to){
+  const oldPrefs=PREFS,oldJobs=DATA.jobs,msg=t=>{const m=$('#cmpMsg');if(m)m.textContent=t};
+  let jobs=oldJobs,done;
+  if(how==='split'){PREFS=Object.assign({},PREFS,{joins:(PREFS.joins||[]).filter(x=>!sameEv(x.from,from))});done=`"${from}" is on its own again.`}
+  else if(how==='apart'){PREFS=Object.assign({},PREFS,{apart:(PREFS.apart||[]).concat([{from,to}])});done=`"${from}" stays on its own.`}
+  else{
+    to=evName(to);const j=jobs.find(x=>sameEv(x.name,from));done=`"${from}" now counts towards "${to}".`;
+    if(j&&jobs.some(x=>sameEv(x.name,to))){msg('Both have money details. Delete one of them in Events & money, then join them.');return}
+    if(j){ /* money under the old name moves with it, the same as renaming it in Events & money */
+      jobs=jobs.map(x=>x===j?Object.assign({},j,{name:to,was:[j.name].concat(j.was||[])}):x);done+=' Its money details moved too. To undo, rename it back in Events & money.'}
+    else PREFS=Object.assign({},PREFS,{joins:(PREFS.joins||[]).filter(x=>!sameEv(x.from,from)&&!sameEv(x.from,to)).concat([{from,to}])});
+  }
+  try{await saveJobs(jobs);render();msg(done)}
+  catch(e){PREFS=oldPrefs;DATA.jobs=oldJobs;ALL=build(DATA.events);render();msg('Could not save: '+niceErr(e))}
 }
 function filtered(ignoreEvent){
   const[a,b]=range(),ev=ignoreEvent?'':eventSel();
@@ -522,7 +556,10 @@ function renderCmp(){
   if(!rows.length){el.innerHTML='<div class="card"><p class="empty">No events to compare in this date range.</p></div>';return}
   const best=(k)=>Math.max(...rows.map(r=>k(r)||0));
   let h='<div class="card"><h2>Events side by side</h2><p class="sub">Uses the date range above; money is each event in full</p><div class="scroll"><table><tr><th>Event</th><th>Sessions</th><th>Finished</th><th>Avg session</th><th>Prints</th><th>Income</th><th>Profit</th><th class="own"></th></tr>';
-  h+=rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.S.n}</td><td>${pct(r.S.done,r.S.n)}</td><td>${dur(r.S.avgTotal)}</td><td>${r.S.prints}</td><td>${r.c?money(r.c.rev):'–'}</td><td class="${r.c&&r.c.profit<0?'bad':''}">${r.c?money(r.c.profit):'–'}</td><td class="own"><button class="link bad" data-rmev="${esc(r.n)}" aria-label="Remove ${esc(r.n)}">Remove</button></td></tr>`).join('');
+  const renames=boothRenames(),act=(how,from,to,text)=>`<button class="link" data-join="${how}" data-from="${esc(from)}" data-to="${esc(to)}">${text}</button>`;
+  const notes=n=>renames.filter(x=>sameEv(x.from,n)).map(x=>`<div class="hint own">Renamed on the booth to "${esc(evName(x.to))}" · ${act('join',x.from,x.to,'Join them')} · ${act('apart',x.from,x.to,'Keep apart')}</div>`)
+    .concat((PREFS.joins||[]).filter(x=>sameEv(evName(x.from),n)).map(x=>`<div class="hint own">Includes "${esc(x.from)}" · ${act('split',x.from,x.to,'Separate')}</div>`)).join('');
+  h+=rows.map(r=>`<tr><td>${esc(r.n)}${notes(r.n)}</td><td>${r.S.n}</td><td>${pct(r.S.done,r.S.n)}</td><td>${dur(r.S.avgTotal)}</td><td>${r.S.prints}</td><td>${r.c?money(r.c.rev):'–'}</td><td class="${r.c&&r.c.profit<0?'bad':''}">${r.c?money(r.c.profit):'–'}</td><td class="own"><button class="link bad" data-rmev="${esc(r.n)}" aria-label="Remove ${esc(r.n)}">Remove</button></td></tr>`).join('');
   h+='</table></div><p class="hint own" id="cmpMsg" role="status" style="margin:8px 0 0">Remove takes an event out of the analytics. The booth\'s photos are never touched.</p></div><div class="cards">';
   h+=`<div class="card"><h2>Sessions</h2><p class="sub">Per event</p>${bars(rows.map(r=>[r.n,r.S.n]).sort((a,b)=>b[1]-a[1]))}</div>`;
   h+=`<div class="card"><h2>Prints</h2><p class="sub">Per event</p>${bars(rows.map(r=>[r.n,r.S.prints]).sort((a,b)=>b[1]-a[1]))}</div>`;
@@ -867,6 +904,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='sesRm')removeSessions([...picked]);
   else if(t.dataset&&t.dataset.rm1)removeSessions([t.dataset.rm1]);
   else if(t.dataset&&t.dataset.rmev)removeEvent(t.dataset.rmev);
+  else if(t.dataset&&t.dataset.join)joinEvents(t.dataset.join,t.dataset.from,t.dataset.to);
   else if(t.id==='sesAll'){const l=filtered().sessions;if(t.checked)l.forEach(s=>picked.add(s.id));else picked.clear();renderSessions()}
   else if(t.dataset&&t.dataset.pick!=null){if(t.checked)picked.add(t.dataset.pick);else picked.delete(t.dataset.pick);renderSessions()}
   else if(t.id==='pAdd'){const em=($('#pEmail').value||'').trim();if(!em){$('#pMsg').textContent='Type their email first.';return}peopleDo('staff_set',{p_email:em,p_role:$('#pRole').value},'Access given to '+em+'.')}
