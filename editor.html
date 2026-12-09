@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141014">
 <title>Le Petique Online Editor</title>
 <script>window.LP_WEB=1</script><script src="config.js"></script>
-<script>window.LP_VERSION={app:'2.8.5',db:4,minApp:'2.1.0'}</script>
+<script>window.LP_VERSION={app:'2.8.6',db:4,minApp:'2.1.0'}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3Crect x='25' y='12' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='25' width='14' height='10' fill='%23ff5a7a'/%3E%3Crect x='25' y='38' width='14' height='10' fill='%23ff5a7a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141014'/%3E%3Crect x='22' y='8' width='20' height='48' rx='2' fill='%23fbf5ef'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -577,6 +577,8 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
         <p class="hint" id="canonMode"></p>
         <div id="canonSet" class="row2"></div>
         <p class="hint" id="canonHint"></p>
+        <label class="chk"><input data-k="canonCard" type="checkbox"> Also keep a copy of each photo on the camera&rsquo;s memory card</label>
+        <p class="hint">Photos still come to the laptop as usual. If there is no card, or it is locked or full, the booth carries on without it. Each shot may take a little longer.</p>
         <div class="btnrow"><button id="canonRefresh">Refresh camera settings</button></div>
       </fieldset>
       <fieldset><legend>Mirror</legend>
@@ -2892,7 +2894,7 @@ const DEF={siteColors:true,night:'site',nightFrom:'18:00',nightTo:'06:00',eventN
   modes:{strip:true,gif:true,boom:true,scribble:false,video:false},
   videoSec:15,videoMic:'',videoEarly:true,videoReady:'Get ready to say something!',videoText:'Recording',
   scribbleSec:30,scribbleFinalSec:5,scribbleSpeed:1,scribbleQuality:'standard',scribbleFlip:true,scribbleEarly:true,scribbleReady:'Get ready to scribble on the glass!',scribbleText:'Scribble!',scribbleFinalText:'Now strike a pose for your photo!',dupStrip:true,autoDownload:false,idle:45,pin:'1234',lockType:'pin',password:'',boothName:'Booth 1',
-  printMode:'auto',printCopies:1,reprints:1,print:{printer:'',stripPrinter:'',papers:{}},camRes:'1080',camFps:'',camRot:0,eventFolders:false,camAlwaysOn:false,cameraLabel:'',photoGif:false,photoShots:true,livePhoto:false,liveSec:1.6,gifFrameSec:.7,delivery:'local',qrText:'Scan to get your photo',qrHost:'auto',qrHostCustom:'',wifiName:'',wifiPass:'',wifiSec:'WPA',
+  printMode:'auto',printCopies:1,reprints:1,print:{printer:'',stripPrinter:'',papers:{}},camRes:'1080',camFps:'',camRot:0,eventFolders:false,camAlwaysOn:false,canonCard:false,cameraLabel:'',photoGif:false,photoShots:true,livePhoto:false,liveSec:1.6,gifFrameSec:.7,delivery:'local',qrText:'Scan to get your photo',qrHost:'auto',qrHostCustom:'',wifiName:'',wifiPass:'',wifiSec:'WPA',
   cloudViewer:'',cloudUrl:'',cloudKey:'',cloudBucket:'photobooth',cloudFolder:'',tpl:null,tplPreset:'classic'};
 const RANGE={printCopies:[1,10],videoSec:[5,60],gifFrameSec:[.2,3],liveSec:[.6,4],scribbleSec:[5,180],scribbleFinalSec:[1,30],countdown:[1,10],retakes:[0,10],reprints:[0,10],stripShots:[3,4],gifFrames:[2,10],boomSec:[1,3],idle:[15,600]};
 const DEF_UI={
@@ -3467,7 +3469,7 @@ setInterval(()=>{if(adminOpen&&!$('#canonBox').hidden&&!(document.activeElement&
 /* takes the real photo on the Canon; falls back to the live picture if that fails */
 async function canonShot(w,h,f){
   flash();
-  try{const q=S.eventFolders?'?sub='+encodeURIComponent(slug(S.eventName).slice(0,60)):'';
+  try{const q='?card='+(S.canonCard?1:0)+(S.eventFolders?'&sub='+encodeURIComponent(slug(S.eventName).slice(0,60)):'');
     const res=await fetch('/api/canon/capture'+q,{method:'POST'});
     if(!res.ok){let m='HTTP '+res.status;try{m=(await res.json()).error||m}catch(e){}throw new Error(m)}
     const bm=await createImageBitmap(await res.blob());
@@ -3968,11 +3970,12 @@ async function countdown(n,cut){const el=$('#count'),C=S.ui.capture,tick=ms=>cut
 function flash(){if(S.ui.capture.flash){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}shutter()}
 /* The small retake button (Settings → Modes → Retakes). No review screen, so nothing waits: it sits over the next countdown,
    and only after the last shot does the booth pause (RETAKE_LAST_SEC) because there is no next countdown to share.
-   {hit} says it was tapped, {p} resolves then, close() takes the button away. Remotes and keyboards: Backspace, PageUp or ←. */
+   {hit} says it was tapped, {p} resolves then, close() takes the button away. Remotes and keyboards: Backspace, PageUp or ←.
+   armMs: taps that soon after it appears are ignored, so a double tap can't throw away two photos. */
 const RETAKE_LAST_SEC=3;
-function retakeOffer(left,label){
+function retakeOffer(left,label,armMs){
   const b=$('#retakeBtn');let tapped;const o={hit:false,p:new Promise(res=>{tapped=res})};
-  const tap=()=>{o.hit=true;o.close();tapped()};
+  const from=performance.now()+(armMs||0),tap=()=>{if(performance.now()<from)return;o.hit=true;o.close();tapped()};
   const key=e=>{if(['Backspace','PageUp','ArrowLeft'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();tap()}};
   o.close=()=>{b.hidden=true;b.onclick=null;b.classList.remove('timed');document.removeEventListener('keydown',key,true)};
   b.textContent=`${label} (${left} left)`;b.hidden=false;b.onclick=e=>{e.stopPropagation();tap()};document.addEventListener('keydown',key,true);
@@ -4236,12 +4239,12 @@ async function runSession(){
       else if(mode==='gif'&&await storyCodec())K=VID_K.gif; /* drawn at the MP4's size; the plain GIF fallback stays small */
       const lastLabel=C.retakeLast||'Retake last photo';
       const dropShot=j=>{frames.pop();delete clips[j];resetThumb(j);if(PHOTO_MODES.includes(mode))updateLivePrev(frames)};
-      let redo=false; /* no button while a photo is being redone, so a double tap can't throw away the one before too */
+      let redo=false; /* this photo is being redone: the button stays, to step back further, but not on the second half of a double tap */
       for(let i=0;i<n;i++){
         const r=rects[i];
         setStageAr(r);
         st.textContent=scrib?(S.scribbleFinalText||''):n>1?String(C.counter||'').replace(/\{n\}/g,i+1).replace(/\{total\}/g,n):'';
-        const undo=i>0&&left>0&&!redo?retakeOffer(left,lastLabel):null,rec=live?startLive(r,liveK):null;redo=false;
+        const undo=i>0&&left>0?retakeOffer(left,lastLabel,redo?700:0):null,rec=live?startLive(r,liveK):null;redo=false;
         try{await countdown(scrib?Math.round(num('scribbleFinalSec')):mode==='gif'&&i>0?Math.min(cd,2):cd,undo)}catch(err){if(rec)rec.stop();throw err}
         finally{if(undo)undo.close()}
         if(undo&&undo.hit){if(rec)rec.stop();$('#count').hidden=true;left--;redo=true;dropShot(i-1);i-=2;continue} /* back to the photo before */

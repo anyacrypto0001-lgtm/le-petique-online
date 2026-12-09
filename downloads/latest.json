@@ -1,10 +1,10 @@
 {
-    "app":  "2.8.5",
+    "app":  "2.8.6",
     "db":  4,
     "min_app":  "2.1.0",
-    "file":  "LePetique-2.8.5.zip",
-    "sha256":  "8c026a6e6dcd33c30906b0bc04a0249a4f47d0197e6bb08afb16601214f78f03",
-    "size":  254934,
-    "date":  "2026-12-08",
-    "notes":  "Saving a design in the online editor now always updates the booth\u0027s event, without making extra \u0027(before web edit)\u0027 copies."
+    "file":  "LePetique-2.8.6.zip",
+    "sha256":  "fb54b876477413cd517fef782ae99b23b6824cfb636e0e63dc5b29eed369d446",
+    "size":  255975,
+    "date":  "2026-12-09",
+    "notes":  "You can now also keep a copy of each Canon photo on the camera\u0027s memory card (Settings, Camera)."
 }
